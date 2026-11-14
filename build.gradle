@@ -1,0 +1,125 @@
+// NeoForge 模组模板（由 New-NeoMod.ps1 基于 neoforge-template-base 生成，占位符自动替换）
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.neoforged.gradle.userdev' version '7.0.170'
+}
+
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+// Mojang 自 1.20.5 起随游戏发布 Java 21，模组目标锁定 Java 21
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenLocal()
+    // 国内加速：阿里云公共仓库（聚合 Maven Central 等）
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    // NeoForge / NeoGradle 官方 Maven 的国内完整镜像（BMCLAPI @ SJTUG）
+    maven { url = 'https://mirror.sjtu.edu.cn/bmclapi/' }
+    // Curios API 官方 Maven（饰品插槽）
+    maven {
+        name = 'Illusive Soulworks maven'
+        url = 'https://maven.theillusivec4.top/'
+    }
+    mavenCentral()
+}
+
+// 默认运行配置
+runs {
+    configureEach {
+        // 统一工作目录，避免产物散落在项目根
+        workingDir = layout.projectDirectory.dir('run')
+
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'debug'
+
+        modSource project.sourceSets.main
+    }
+
+    client {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+    }
+
+    server {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        argument '--nogui'
+    }
+
+    gameTestServer {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+    }
+
+    data {
+        workingDir = layout.projectDirectory.dir('run-data')
+        arguments.addAll '--mod', project.mod_id, '--all', '--output',
+                file('src/generated/resources/').getAbsolutePath(),
+                '--existing', file('src/main/resources/').getAbsolutePath()
+    }
+}
+
+// 包含数据生成器产出的资源
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+// localRuntime：运行测试时存在、但不向依赖方发布的“可选”运行时配置
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    // NeoForge 主依赖
+    implementation "net.neoforged:neoforge:${neo_version}"
+
+    // Curios 饰品插槽 API：
+    // 编译期只依赖 api 制品（公共 API，稳定），运行期使用完整 jar
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
+    localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+}
+
+// 资源占位符替换（仅作用于 neoforge.mods.toml）
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// 占位用的 .gitkeep 不应进入最终 jar
+tasks.named('jar') {
+    exclude('**/.gitkeep')
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

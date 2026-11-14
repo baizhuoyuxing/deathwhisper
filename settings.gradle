@@ -1,0 +1,19 @@
+pluginManagement {
+    repositories {
+        mavenLocal()
+        // 国内加速：阿里云插件镜像（聚合 Gradle Plugin Portal 常用构件）
+        maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url = 'https://maven.aliyun.com/repository/public' }
+        // NeoForge / NeoGradle 官方 Maven 的国内完整镜像（BMCLAPI @ SJTUG）
+        // 官方 https://maven.neoforged.net/releases 在当前网络不可达，此处用镜像替代
+        maven { url = 'https://mirror.sjtu.edu.cn/bmclapi/' }
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+// 占位符，由 New-NeoMod.ps1 替换为真实 modid
+rootProject.name = 'magiccloak'
