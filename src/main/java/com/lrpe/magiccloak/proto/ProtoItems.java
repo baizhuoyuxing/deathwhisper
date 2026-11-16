@@ -18,4 +18,8 @@ public class ProtoItems {
     /** 验证：右键操作主世界全局 SavedData 并回显字段。 */
     public static final DeferredItem<DataTesterProto> DATA_TESTER =
             ITEMS.registerItem("data_tester_proto", DataTesterProto::new, new Item.Properties());
+
+    /** 验证：右键在主世界与自定义维度亡灵领域原型之间往返传送。 */
+    public static final DeferredItem<DimensionTesterProto> DIMENSION_TESTER =
+            ITEMS.registerItem("dimension_tester_proto", DimensionTesterProto::new, new Item.Properties());
 }

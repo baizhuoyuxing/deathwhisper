@@ -22,6 +22,7 @@ public class ProtoCreativeTab {
                     .displayItems((parameters, output) -> {
                         output.accept(ForbiddenBookProto.createBook());
                         output.accept(new ItemStack(ProtoItems.DATA_TESTER.get()));
+                        output.accept(new ItemStack(ProtoItems.DIMENSION_TESTER.get()));
                     })
                     .build());
 }

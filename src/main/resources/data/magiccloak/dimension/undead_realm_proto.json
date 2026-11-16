@@ -1,0 +1,15 @@
+{
+  "type": "magiccloak:undead_realm_proto",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "layers": [
+        { "block": "minecraft:bedrock", "height": 1 },
+        { "block": "minecraft:deepslate", "height": 8 }
+      ],
+      "biome": "minecraft:dark_forest",
+      "features": false,
+      "lakes": false
+    }
+  }
+}
