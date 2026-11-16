@@ -14,4 +14,8 @@ public class ProtoItems {
     /** 验证：自定义物品承载多页成书（WrittenBookContent）并手动打开翻页界面。 */
     public static final DeferredItem<ForbiddenBookProto> FORBIDDEN_BOOK =
             ITEMS.registerItem("forbidden_book_proto", ForbiddenBookProto::new, new Item.Properties());
+
+    /** 验证：右键操作主世界全局 SavedData 并回显字段。 */
+    public static final DeferredItem<DataTesterProto> DATA_TESTER =
+            ITEMS.registerItem("data_tester_proto", DataTesterProto::new, new Item.Properties());
 }

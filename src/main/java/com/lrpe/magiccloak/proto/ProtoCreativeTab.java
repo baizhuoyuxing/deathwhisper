@@ -4,6 +4,7 @@ import com.lrpe.magiccloak.MagicCloak;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -18,6 +19,9 @@ public class ProtoCreativeTab {
             TABS.register("proto_tab", () -> CreativeModeTab.builder()
                     .title(Component.literal("亡语 · 阶段0验证"))
                     .icon(ForbiddenBookProto::createBook)
-                    .displayItems((parameters, output) -> output.accept(ForbiddenBookProto.createBook()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(ForbiddenBookProto.createBook());
+                        output.accept(new ItemStack(ProtoItems.DATA_TESTER.get()));
+                    })
                     .build());
 }
