@@ -1,11 +1,15 @@
 package com.lrpe.magiccloak.proto;
 
+import com.lrpe.magiccloak.story.StoryState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundOpenBookPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -34,8 +38,17 @@ public class ForbiddenBookProto extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
+                && level instanceof ServerLevel serverLevel) {
             serverPlayer.connection.send(new ClientboundOpenBookPacket(hand));
+
+            // 首次右键打开书：开启全局模组流程（仅首次返回 true）
+            if (StoryState.get(serverLevel).start()) {
+                serverPlayer.displayClientMessage(
+                        Component.literal("亡语已在你耳边响起……").withStyle(ChatFormatting.DARK_PURPLE), true);
+                serverLevel.playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
+                        SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.7f, 0.75f);
+            }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
