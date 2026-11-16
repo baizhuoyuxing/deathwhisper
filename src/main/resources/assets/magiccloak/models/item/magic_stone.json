@@ -1,0 +1,296 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "magiccloak:item/magic_stone"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "magiccloak:item/magic_stone_speed_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "magiccloak:item/magic_stone_speed_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "magiccloak:item/magic_stone_speed_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "magiccloak:item/magic_stone_speed_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "magiccloak:item/magic_stone_strength_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "magiccloak:item/magic_stone_strength_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "magiccloak:item/magic_stone_strength_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "magiccloak:item/magic_stone_strength_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "magiccloak:item/magic_stone_resistance_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "magiccloak:item/magic_stone_resistance_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 11
+      },
+      "model": "magiccloak:item/magic_stone_resistance_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "magiccloak:item/magic_stone_resistance_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 13
+      },
+      "model": "magiccloak:item/magic_stone_fire_resistance_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 14
+      },
+      "model": "magiccloak:item/magic_stone_fire_resistance_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 15
+      },
+      "model": "magiccloak:item/magic_stone_fire_resistance_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 16
+      },
+      "model": "magiccloak:item/magic_stone_fire_resistance_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 17
+      },
+      "model": "magiccloak:item/magic_stone_night_vision_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 18
+      },
+      "model": "magiccloak:item/magic_stone_night_vision_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 19
+      },
+      "model": "magiccloak:item/magic_stone_night_vision_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 20
+      },
+      "model": "magiccloak:item/magic_stone_night_vision_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 21
+      },
+      "model": "magiccloak:item/magic_stone_regeneration_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 22
+      },
+      "model": "magiccloak:item/magic_stone_regeneration_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 23
+      },
+      "model": "magiccloak:item/magic_stone_regeneration_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 24
+      },
+      "model": "magiccloak:item/magic_stone_regeneration_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 25
+      },
+      "model": "magiccloak:item/magic_stone_jump_boost_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 26
+      },
+      "model": "magiccloak:item/magic_stone_jump_boost_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 27
+      },
+      "model": "magiccloak:item/magic_stone_jump_boost_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 28
+      },
+      "model": "magiccloak:item/magic_stone_jump_boost_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 29
+      },
+      "model": "magiccloak:item/magic_stone_water_breathing_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 30
+      },
+      "model": "magiccloak:item/magic_stone_water_breathing_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 31
+      },
+      "model": "magiccloak:item/magic_stone_water_breathing_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 32
+      },
+      "model": "magiccloak:item/magic_stone_water_breathing_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 33
+      },
+      "model": "magiccloak:item/magic_stone_invisibility_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 34
+      },
+      "model": "magiccloak:item/magic_stone_invisibility_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 35
+      },
+      "model": "magiccloak:item/magic_stone_invisibility_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 36
+      },
+      "model": "magiccloak:item/magic_stone_invisibility_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 37
+      },
+      "model": "magiccloak:item/magic_stone_luck_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 38
+      },
+      "model": "magiccloak:item/magic_stone_luck_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 39
+      },
+      "model": "magiccloak:item/magic_stone_luck_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 40
+      },
+      "model": "magiccloak:item/magic_stone_luck_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 41
+      },
+      "model": "magiccloak:item/magic_stone_saturation_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 42
+      },
+      "model": "magiccloak:item/magic_stone_saturation_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 43
+      },
+      "model": "magiccloak:item/magic_stone_saturation_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 44
+      },
+      "model": "magiccloak:item/magic_stone_saturation_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 45
+      },
+      "model": "magiccloak:item/magic_stone_haste_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 46
+      },
+      "model": "magiccloak:item/magic_stone_haste_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 47
+      },
+      "model": "magiccloak:item/magic_stone_haste_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 48
+      },
+      "model": "magiccloak:item/magic_stone_haste_4"
+    }
+  ]
+}

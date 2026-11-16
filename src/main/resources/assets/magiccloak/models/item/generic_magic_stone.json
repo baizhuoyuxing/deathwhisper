@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "magiccloak:item/generic_magic_stone"
+  }
+}

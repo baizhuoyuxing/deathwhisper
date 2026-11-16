@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "magiccloak:item/magic_cloak_jump_boost_3"
+  }
+}

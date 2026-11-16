@@ -3,6 +3,10 @@ modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
 
+# Mixin 配置
+[[mixins]]
+config="magiccloak.mixins.json"
+
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
@@ -26,10 +30,10 @@ description='''${mod_description}'''
     ordering="NONE"
     side="BOTH"
 
-# 依赖：Curios API（饰品插槽，披风为核心饰品，故设为必需）
+# 依赖：Curios API（可选饰品插槽；未安装时披风使用原版胸甲槽）
 [[dependencies.${mod_id}]]
     modId="curios"
-    type="required"
+    type="optional"
     versionRange="[9.0.0,)"
     ordering="AFTER"
     side="BOTH"

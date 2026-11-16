@@ -25,8 +25,8 @@ repositories {
     mavenLocal()
     // 国内加速：阿里云公共仓库（聚合 Maven Central 等）
     maven { url = 'https://maven.aliyun.com/repository/public' }
-    // NeoForge / NeoGradle 官方 Maven 的国内完整镜像（BMCLAPI @ SJTUG）
-    maven { url = 'https://mirror.sjtu.edu.cn/bmclapi/' }
+    // NeoForged 官方 CDN（与 maven.neoforged.net 内容一致，快速可达）
+    maven { url = 'https://neoforged.forgecdn.net/releases' }
     // Curios API 官方 Maven（饰品插槽）
     maven {
         name = 'Illusive Soulworks maven'
@@ -38,9 +38,6 @@ repositories {
 // 默认运行配置
 runs {
     configureEach {
-        // 统一工作目录，避免产物散落在项目根
-        workingDir = layout.projectDirectory.dir('run')
-
         systemProperty 'forge.logging.markers', 'REGISTRIES'
         systemProperty 'forge.logging.console.level', 'debug'
 
@@ -61,7 +58,6 @@ runs {
     }
 
     data {
-        workingDir = layout.projectDirectory.dir('run-data')
         arguments.addAll '--mod', project.mod_id, '--all', '--output',
                 file('src/generated/resources/').getAbsolutePath(),
                 '--existing', file('src/main/resources/').getAbsolutePath()

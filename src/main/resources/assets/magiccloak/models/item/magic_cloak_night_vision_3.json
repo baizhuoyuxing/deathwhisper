@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "magiccloak:item/magic_cloak_night_vision_3"
+  }
+}
