@@ -1,6 +1,7 @@
 package com.lrpe.magiccloak;
 
 import com.lrpe.magiccloak.proto.ProtoCreativeTab;
+import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.proto.ProtoItems;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -14,8 +15,9 @@ public class MagicCloak {
     public static final String MODID = "magiccloak";
 
     public MagicCloak(IEventBus modEventBus) {
-        // 阶段 0 验证：成书原型物品与创造标签
+        // 阶段 0 验证：成书原型物品、实体与创造标签
         ProtoItems.ITEMS.register(modEventBus);
+        ProtoEntities.ENTITY_TYPES.register(modEventBus);
         ProtoCreativeTab.TABS.register(modEventBus);
     }
 }

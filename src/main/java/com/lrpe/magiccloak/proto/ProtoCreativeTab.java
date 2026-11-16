@@ -23,6 +23,8 @@ public class ProtoCreativeTab {
                         output.accept(ForbiddenBookProto.createBook());
                         output.accept(new ItemStack(ProtoItems.DATA_TESTER.get()));
                         output.accept(new ItemStack(ProtoItems.DIMENSION_TESTER.get()));
+                        output.accept(new ItemStack(ProtoItems.SLAYER_SWORD.get()));
+                        output.accept(new ItemStack(ProtoItems.IMMUNE_BOSS_EGG.get()));
                     })
                     .build());
 }

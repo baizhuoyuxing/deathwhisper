@@ -22,4 +22,13 @@ public class ProtoItems {
     /** 验证：右键在主世界与自定义维度亡灵领域原型之间往返传送。 */
     public static final DeferredItem<DimensionTesterProto> DIMENSION_TESTER =
             ITEMS.registerItem("dimension_tester_proto", DimensionTesterProto::new, new Item.Properties());
+
+    /** 风险4 验证：代表唯一能伤害 Boss 的四凝之剑（诛王剑标记物品）。 */
+    public static final DeferredItem<SlayerSwordProto> SLAYER_SWORD =
+            ITEMS.registerItem("slayer_sword_proto", SlayerSwordProto::new, new Item.Properties());
+
+    /** 风险4 验证：免疫 Boss 的刷怪蛋，用于游戏内生成测试实体。 */
+    public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> IMMUNE_BOSS_EGG =
+            ITEMS.register("immune_boss_egg_proto", () -> new net.minecraft.world.item.SpawnEggItem(
+                    ProtoEntities.IMMUNE_BOSS.get(), 0x355E3B, 0x8FBF8F, new Item.Properties()));
 }
