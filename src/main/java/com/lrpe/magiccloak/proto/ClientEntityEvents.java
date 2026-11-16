@@ -1,6 +1,7 @@
 package com.lrpe.magiccloak.proto;
 
 import com.lrpe.magiccloak.MagicCloak;
+import com.lrpe.magiccloak.invasion.SoulPortalRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -18,5 +19,7 @@ public class ClientEntityEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ProtoEntities.IMMUNE_BOSS.get(), ZombieRenderer::new);
+        event.registerEntityRenderer(ProtoEntities.UNDEAD_PUPPET.get(), ZombieRenderer::new);
+        event.registerEntityRenderer(ProtoEntities.SOUL_PORTAL.get(), SoulPortalRenderer::new);
     }
 }

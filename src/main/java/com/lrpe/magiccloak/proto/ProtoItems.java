@@ -31,4 +31,9 @@ public class ProtoItems {
     public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> IMMUNE_BOSS_EGG =
             ITEMS.register("immune_boss_egg_proto", () -> new net.minecraft.world.item.SpawnEggItem(
                     ProtoEntities.IMMUNE_BOSS.get(), 0x355E3B, 0x8FBF8F, new Item.Properties()));
+
+    /** 阶段 2 系统 B：亡灵傀儡的刷怪蛋，暗紫底 + 冷白高光。 */
+    public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> UNDEAD_PUPPET_EGG =
+            ITEMS.register("undead_puppet_egg", () -> new net.minecraft.world.item.SpawnEggItem(
+                    ProtoEntities.UNDEAD_PUPPET.get(), 0x2A2130, 0x9AA7B8, new Item.Properties()));
 }

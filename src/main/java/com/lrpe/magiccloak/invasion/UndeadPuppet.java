@@ -1,0 +1,175 @@
+package com.lrpe.magiccloak.invasion;
+
+import com.lrpe.magiccloak.proto.ProtoEntities;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+
+/**
+ * 系统 B「灵魂入侵」的亡灵傀儡：敌对人形实体，会主动猎杀附近任意生物（含原版动物、怪物）。
+ *
+ * <p>每次击杀后进入「引导」状态：在自身正前方召唤一个衍生传送门能量体并原地站立
+ * {@link #CHANNEL_DURATION}（10 秒），期间完全冻结 AI，给玩家充足的反应时间。
+ * 引导顺利结束才推进全局灵魂进度；若傀儡在引导期间被击败，其衍生传送门会随之一并消失，
+ * 本次取魂被阻止。
+ *
+ * <p>继承原版僵尸以复用其属性、人形模型与渲染；但完全重写 {@link #registerGoals()}
+ * 替换默认目标为「猎杀任意生物」，并关闭阳光燃烧、破门、水中转化等僵尸专属行为。
+ */
+public class UndeadPuppet extends Zombie {
+
+    /** 引导持续时间（tick）：10 秒，与衍生传送门寿命一致。 */
+    public static final int CHANNEL_DURATION = 200;
+
+    /** 衍生传送门生成在傀儡正前方的距离（格）。 */
+    private static final double PORTAL_DISTANCE = 2.0;
+
+    /** 引导剩余 tick：0 表示正常状态，>0 表示正在引导。 */
+    private int channelTicks = 0;
+
+    /** 当前傀儡制造并持有的衍生传送门；正常状态下为 {@code null}。 */
+    private SoulPortalEntity ownedPortal;
+
+    public UndeadPuppet(EntityType<? extends Zombie> type, Level level) {
+        super(type, level);
+    }
+
+    /** 亡灵傀儡属性：比普通僵尸略厚血、略快、略高攻，并带少量击退抗性。 */
+    public static AttributeSupplier.Builder createAttributes() {
+        return Zombie.createAttributes()
+                .add(Attributes.MAX_HEALTH, 24.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.ATTACK_DAMAGE, 4.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.2)
+                .add(Attributes.SPAWN_REINFORCEMENTS_CHANCE, 0.0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        // 完全替换僵尸的默认目标，不调用 super.registerGoals()
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0, true));
+        this.goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(0, new HurtByTargetGoal(this));
+        // 猎杀附近任意生物，但不攻击其他亡灵傀儡（避免同类互殴）
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(
+                this, LivingEntity.class, 10, true, false,
+                target -> !(target instanceof UndeadPuppet)));
+    }
+
+    /**
+     * 击杀后开始引导：在正前方召唤衍生传送门，原地站立 10 秒。
+     * 由取魂事件在服务端调用；若已在引导则忽略。
+     */
+    public void beginChanneling() {
+        if (this.channelTicks > 0 || !(this.level() instanceof ServerLevel level)) {
+            return;
+        }
+
+        // 正前方单位向量：yaw=0 时面向 +Z
+        float yaw = this.getYRot();
+        float rot = yaw * ((float) Math.PI / 180.0F);
+        double dx = -Mth.sin(rot) * PORTAL_DISTANCE;
+        double dz = Mth.cos(rot) * PORTAL_DISTANCE;
+
+        // 生成在傀儡上半身（脸/胸）高度，而非脚边
+        double portalY = this.getY() + 1.0;
+        SoulPortalEntity portal = new SoulPortalEntity(
+                ProtoEntities.SOUL_PORTAL.get(), level,
+                this.getX() + dx, portalY, this.getZ() + dz);
+        // 寿命与引导同步；即使宿主引用意外丢失，能量体到时也会自行消散兜底
+        portal.setLifetime(CHANNEL_DURATION);
+        level.addFreshEntity(portal);
+        this.ownedPortal = portal;
+
+        this.channelTicks = CHANNEL_DURATION;
+        this.getNavigation().stop();
+        this.setTarget(null);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.channelTicks > 0 && this.level() instanceof ServerLevel) {
+            // 引导期间保持静止，保险地停止导航
+            this.getNavigation().stop();
+            this.channelTicks--;
+            if (this.channelTicks <= 0) {
+                completeChanneling();
+            }
+        }
+    }
+
+    /** 引导顺利结束：传送门消散，并推进全局灵魂进度。 */
+    private void completeChanneling() {
+        this.channelTicks = 0;
+        if (this.ownedPortal != null) {
+            if (this.ownedPortal.isAlive()) {
+                this.ownedPortal.discard();
+            }
+            this.ownedPortal = null;
+        }
+
+        if (this.level() instanceof ServerLevel level) {
+            SoulInvasionState state = SoulInvasionState.get(level);
+            if (state.isCollecting() && state.addSoul(1)) {
+                InvasionManager.trigger(level, this.blockPosition());
+            }
+        }
+    }
+
+    /** 引导期间冻结全部 AI（goal/target selector、移动、攻击均不执行）。 */
+    @Override
+    protected boolean isImmobile() {
+        return this.channelTicks > 0 || super.isImmobile();
+    }
+
+    /**
+     * 傀儡被移除（被击败、消失、卸载）时，其衍生传送门一并消失。
+     */
+    @Override
+    public void remove(Entity.RemovalReason reason) {
+        if (this.ownedPortal != null) {
+            if (this.ownedPortal.isAlive()) {
+                this.ownedPortal.discard();
+            }
+            this.ownedPortal = null;
+        }
+        super.remove(reason);
+    }
+
+    /** 亡灵傀儡不在阳光下燃烧，保证白天也能持续猎杀。 */
+    @Override
+    protected boolean isSunSensitive() {
+        return false;
+    }
+
+    /** 不破门。 */
+    @Override
+    protected boolean supportsBreakDoorGoal() {
+        return false;
+    }
+
+    /** 不在水中转化为其他亡灵。 */
+    @Override
+    protected boolean convertsInWater() {
+        return false;
+    }
+}

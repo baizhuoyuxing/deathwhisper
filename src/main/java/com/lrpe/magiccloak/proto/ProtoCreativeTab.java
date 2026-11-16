@@ -9,7 +9,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * 阶段 0 验证用创造标签：仅提供测试书，验证通过后可移除。
+ * 模组创造标签：阶段 0/1 验证物品与阶段 2 亡灵傀儡、小传送门。
  */
 public class ProtoCreativeTab {
     public static final DeferredRegister<CreativeModeTab> TABS =
@@ -25,6 +25,7 @@ public class ProtoCreativeTab {
                         output.accept(new ItemStack(ProtoItems.DIMENSION_TESTER.get()));
                         output.accept(new ItemStack(ProtoItems.SLAYER_SWORD.get()));
                         output.accept(new ItemStack(ProtoItems.IMMUNE_BOSS_EGG.get()));
+                        output.accept(new ItemStack(ProtoItems.UNDEAD_PUPPET_EGG.get()));
                     })
                     .build());
 }
