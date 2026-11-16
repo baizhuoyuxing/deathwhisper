@@ -20,8 +20,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 public class SoulInvasionState extends SavedData {
     public static final String NAME = "magiccloak_soul_invasion";
 
-    /** 触发入侵所需的灵魂数（默认值，GDD 第 9 节标注待标定，先取 20 便于验证）。 */
-    public static final int INVASION_THRESHOLD = 20;
+    /** 触发入侵所需的灵魂数（GDD 第 9 节标注待标定，按需求设为 6000）。 */
+    public static final int INVASION_THRESHOLD = 6000;
 
     /** 全局入侵状态机阶段。 */
     public enum Phase {

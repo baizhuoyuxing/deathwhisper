@@ -48,11 +48,11 @@ public class UndeadPuppet extends Zombie {
         super(type, level);
     }
 
-    /** 亡灵傀儡属性：比普通僵尸略厚血、略快、略高攻，并带少量击退抗性。 */
+    /** 亡灵傀儡属性：比普通僵尸厚血、明显更快、略高攻，并带少量击退抗性。 */
     public static AttributeSupplier.Builder createAttributes() {
         return Zombie.createAttributes()
                 .add(Attributes.MAX_HEALTH, 24.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.MOVEMENT_SPEED, 0.4)
                 .add(Attributes.ATTACK_DAMAGE, 4.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.2)
                 .add(Attributes.SPAWN_REINFORCEMENTS_CHANCE, 0.0);
