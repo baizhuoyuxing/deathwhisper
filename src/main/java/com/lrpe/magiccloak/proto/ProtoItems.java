@@ -40,6 +40,16 @@ public class ProtoItems {
             ITEMS.register("undead_puppet_egg", () -> new net.minecraft.world.item.SpawnEggItem(
                     ProtoEntities.UNDEAD_PUPPET.get(), 0x2A2130, 0x9AA7B8, new Item.Properties()));
 
+    /** 游魂射手刷怪蛋：暗蓝灰底 + 青色魂光。 */
+    public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> WRAITH_ARCHER_EGG =
+            ITEMS.register("wraith_archer_egg", () -> new net.minecraft.world.item.SpawnEggItem(
+                    ProtoEntities.WRAITH_ARCHER.get(), 0x34384E, 0x5EE1D2, new Item.Properties()));
+
+    /** 黑铠殓骸刷怪蛋：黑铁底 + 暗红高光。 */
+    public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> BLACKGUARD_TITAN_EGG =
+            ITEMS.register("blackguard_titan_egg", () -> new net.minecraft.world.item.SpawnEggItem(
+                    ProtoEntities.BLACKGUARD_TITAN.get(), 0x26292F, 0x782828, new Item.Properties()));
+
     /** 阶段 3 系统 C：风之核心（掠夺者前哨站）。 */
     public static final DeferredItem<ElementCore> WIND_CORE =
             ITEMS.registerItem("wind_core", props -> new ElementCore(ElementCore.ElementType.WIND, props), new Item.Properties());

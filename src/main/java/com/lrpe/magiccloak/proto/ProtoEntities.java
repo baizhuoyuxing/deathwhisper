@@ -4,6 +4,9 @@ import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.invasion.RealmPortalEntity;
 import com.lrpe.magiccloak.invasion.SoulPortalEntity;
 import com.lrpe.magiccloak.invasion.UndeadPuppet;
+import com.lrpe.magiccloak.undead.BlackguardTitan;
+import com.lrpe.magiccloak.undead.SoulShard;
+import com.lrpe.magiccloak.undead.WraithArcher;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -46,4 +49,29 @@ public class ProtoEntities {
                             .sized(4.0F, 4.0F)
                             .clientTrackingRange(12)
                             .build("realm_portal"));
+
+    /** 普通怪「游魂射手」：骷髅式人形远程亡灵，0.7×1.9。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<WraithArcher>> WRAITH_ARCHER =
+            ENTITY_TYPES.register("wraith_archer", () ->
+                    EntityType.Builder.<WraithArcher>of(WraithArcher::new, MobCategory.MONSTER)
+                            .sized(0.7F, 1.9F)
+                            .eyeHeight(1.7F)
+                            .build("wraith_archer"));
+
+    /** 精英怪「黑铠殓骸」：铁傀儡式重甲坦克，1.2×2.7。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<BlackguardTitan>> BLACKGUARD_TITAN =
+            ENTITY_TYPES.register("blackguard_titan", () ->
+                    EntityType.Builder.<BlackguardTitan>of(BlackguardTitan::new, MobCategory.MONSTER)
+                            .sized(1.2F, 2.7F)
+                            .eyeHeight(2.4F)
+                            .build("blackguard_titan"));
+
+    /** 游魂射手投掷的灵魂碎片：小型抛物线投掷物。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<SoulShard>> SOUL_SHARD =
+            ENTITY_TYPES.register("soul_shard", () ->
+                    EntityType.Builder.<SoulShard>of(SoulShard::new, MobCategory.MISC)
+                            .sized(0.3125F, 0.3125F)
+                            .clientTrackingRange(4)
+                            .updateInterval(10)
+                            .build("soul_shard"));
 }

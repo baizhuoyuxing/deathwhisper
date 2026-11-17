@@ -5,6 +5,8 @@
   "item.magiccloak.slayer_sword_proto": "诛王剑（原型）",
   "item.magiccloak.immune_boss_egg_proto": "免疫Boss刷怪蛋",
   "item.magiccloak.undead_puppet_egg": "亡灵傀儡刷怪蛋",
+  "item.magiccloak.wraith_archer_egg": "游魂射手刷怪蛋",
+  "item.magiccloak.blackguard_titan_egg": "黑铠殓骸刷怪蛋",
   "item.magiccloak.wind_core": "风之核心",
   "item.magiccloak.forest_core": "林之核心",
   "item.magiccloak.fire_core": "火之核心",
@@ -38,5 +40,8 @@
   "entity.magiccloak.immune_boss_proto": "免疫Boss（测试）",
   "entity.magiccloak.undead_puppet": "亡灵傀儡",
   "entity.magiccloak.soul_portal": "灵魂传送门",
-  "entity.magiccloak.realm_portal": "入侵传送门"
+  "entity.magiccloak.realm_portal": "入侵传送门",
+  "entity.magiccloak.wraith_archer": "游魂射手",
+  "entity.magiccloak.blackguard_titan": "黑铠殓骸",
+  "entity.magiccloak.soul_shard": "灵魂碎片"
 }
