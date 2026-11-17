@@ -7,6 +7,7 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,8 +24,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
  *   <li>火之核心 → 废弃矿井</li>
  *   <li>山之核心 → 远古城市（最深最险）</li>
  * </ul>
- * 核心为推进铸剑的关键材料，掉落池无条件、rolls=1，保证找到对应结构即可获得；
- * 探索门槛在于定位并攻克结构本身，而非抽奖。
+ * 核心为推进铸剑的关键材料，掉落池 rolls=1、每个条目 50% 概率开出 1 个核心；
+ * 探索门槛在于定位并攻克结构本身，同时保留一定反复探索的动机。
  */
 @EventBusSubscriber(modid = MagicCloak.MODID)
 public class CoreLootEvents {
@@ -47,7 +48,8 @@ public class CoreLootEvents {
         LootPool pool = LootPool.lootPool()
                 .name("magiccloak_core_pool")
                 .setRolls(ConstantValue.exactly(1.0F))
-                .add(LootItem.lootTableItem(core.get()))
+                .add(LootItem.lootTableItem(core.get())
+                        .when(LootItemRandomChanceCondition.randomChance(0.5F)))
                 .build();
         event.getTable().addPool(pool);
     }
