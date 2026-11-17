@@ -40,23 +40,23 @@ public class WraithArcherModel extends HumanoidModel<WraithArcher> {
                                 CubeDeformation.NONE.extend(1.0F)),
                 PartPose.ZERO);
         root.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(32, 32)
+                CubeListBuilder.create().texOffs(80, 32)
                         .addBox(-8.0F, 0.0F, -4.0F, 16.0F, 24.0F, 8.0F),
                 PartPose.ZERO);
         root.addOrReplaceChild("right_arm",
-                CubeListBuilder.create().texOffs(80, 32)
+                CubeListBuilder.create().texOffs(96, 64)
                         .addBox(-6.0F, -4.0F, -4.0F, 8.0F, 24.0F, 8.0F),
                 PartPose.offset(-10.0F, 4.0F, 0.0F));
         root.addOrReplaceChild("left_arm",
-                CubeListBuilder.create().texOffs(64, 96)
+                CubeListBuilder.create().texOffs(0, 72)
                         .addBox(-2.0F, -4.0F, -4.0F, 8.0F, 24.0F, 8.0F),
                 PartPose.offset(10.0F, 4.0F, 0.0F));
         root.addOrReplaceChild("right_leg",
-                CubeListBuilder.create().texOffs(0, 32)
+                CubeListBuilder.create().texOffs(32, 72)
                         .addBox(-4.0F, 0.0F, -4.0F, 8.0F, 24.0F, 8.0F),
                 PartPose.offset(-3.8F, 24.0F, 0.0F));
         root.addOrReplaceChild("left_leg",
-                CubeListBuilder.create().texOffs(32, 96)
+                CubeListBuilder.create().texOffs(64, 72)
                         .addBox(-4.0F, 0.0F, -4.0F, 8.0F, 24.0F, 8.0F),
                 PartPose.offset(3.8F, 24.0F, 0.0F));
 
@@ -65,45 +65,45 @@ public class WraithArcherModel extends HumanoidModel<WraithArcher> {
 
         // 大兜帽：整体放大罩住头部，正面面腔由纹理绘成黑色
         head.addOrReplaceChild("hood",
-                CubeListBuilder.create().texOffs(0, 64)
+                CubeListBuilder.create().texOffs(0, 32)
                         .addBox(-10.0F, -18.0F, -10.0F, 20.0F, 20.0F, 20.0F,
                                 new CubeDeformation(1.0F)),
                 PartPose.ZERO);
 
         // 长袍后摆（更长）/ 前摆（略短）
         body.addOrReplaceChild("robe_back",
-                CubeListBuilder.create().texOffs(84, 64)
+                CubeListBuilder.create().texOffs(0, 104)
                         .addBox(-9.0F, 22.0F, 4.0F, 18.0F, 18.0F, 2.0F),
                 PartPose.ZERO);
         body.addOrReplaceChild("robe_front",
-                CubeListBuilder.create().texOffs(84, 88)
+                CubeListBuilder.create().texOffs(40, 104)
                         .addBox(-9.0F, 22.0F, -6.0F, 18.0F, 14.0F, 2.0F),
                 PartPose.ZERO);
         // 长袍两侧：连接前后，侧面开衩
         body.addOrReplaceChild("robe_side_l",
-                CubeListBuilder.create().texOffs(40, 104)
+                CubeListBuilder.create().texOffs(80, 104)
                         .addBox(-10.0F, 22.0F, -5.0F, 2.0F, 14.0F, 10.0F),
                 PartPose.ZERO);
         body.addOrReplaceChild("robe_side_r",
-                CubeListBuilder.create().texOffs(64, 104)
+                CubeListBuilder.create().texOffs(104, 104)
                         .addBox(8.0F, 22.0F, -5.0F, 2.0F, 14.0F, 10.0F),
                 PartPose.ZERO);
 
         // 破烂垂片：后摆两枚、前摆两枚，不等长
         body.addOrReplaceChild("tatter_1",
-                CubeListBuilder.create().texOffs(0, 108)
+                CubeListBuilder.create().texOffs(40, 120)
                         .addBox(-8.0F, 40.0F, 4.0F, 2.0F, 6.0F, 2.0F),
                 PartPose.ZERO);
         body.addOrReplaceChild("tatter_2",
-                CubeListBuilder.create().texOffs(8, 108)
+                CubeListBuilder.create().texOffs(48, 120)
                         .addBox(-2.0F, 40.0F, 4.0F, 2.0F, 4.0F, 2.0F),
                 PartPose.ZERO);
         body.addOrReplaceChild("tatter_3",
-                CubeListBuilder.create().texOffs(16, 108)
+                CubeListBuilder.create().texOffs(56, 120)
                         .addBox(4.0F, 36.0F, -6.0F, 2.0F, 4.0F, 2.0F),
                 PartPose.ZERO);
         body.addOrReplaceChild("tatter_4",
-                CubeListBuilder.create().texOffs(24, 108)
+                CubeListBuilder.create().texOffs(64, 120)
                         .addBox(7.0F, 36.0F, -6.0F, 2.0F, 6.0F, 2.0F),
                 PartPose.ZERO);
 
