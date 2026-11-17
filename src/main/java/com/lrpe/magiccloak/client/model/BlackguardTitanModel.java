@@ -93,15 +93,15 @@ public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
                         .addBox(-12.0F, -7.0F, -2.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.ZERO);
         body.addOrReplaceChild("spike_l2",
-                CubeListBuilder.create().texOffs(6, 90)
+                CubeListBuilder.create().texOffs(8, 90)
                         .addBox(-9.0F, -7.0F, 2.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.ZERO);
         body.addOrReplaceChild("spike_r1",
-                CubeListBuilder.create().texOffs(12, 90)
+                CubeListBuilder.create().texOffs(16, 90)
                         .addBox(7.0F, -7.0F, -2.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.ZERO);
         body.addOrReplaceChild("spike_r2",
-                CubeListBuilder.create().texOffs(18, 90)
+                CubeListBuilder.create().texOffs(24, 90)
                         .addBox(10.0F, -7.0F, 2.0F, 2.0F, 3.0F, 2.0F),
                 PartPose.ZERO);
 
