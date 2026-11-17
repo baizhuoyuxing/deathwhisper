@@ -17,9 +17,9 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 阶段 0 验证：右键在主世界与自定义维度「亡灵领域原型」之间往返传送。
+ * 验证/调试：右键在主世界与自定义维度「亡灵领域·死寂荒原」之间往返传送。
  *
- * <p>维度由 datapack 的 {@code data/magiccloak/dimension/undead_realm_proto.json} 定义，
+ * <p>维度由 datapack 的 {@code data/magiccloak/dimension/undead_realm.json} 定义，
  * 服务端启动时自动加载进 LEVEL_STEM 注册表并创建对应 ServerLevel；
  * 这里通过 {@link ResourceKey} 取出目标维度，用 {@link DimensionTransition} + changeDimension 传送。
  */
@@ -27,7 +27,7 @@ public class DimensionTesterProto extends Item {
     /** 自定义维度的 ResourceKey，路径与 dimension JSON 文件名一致。 */
     public static final ResourceKey<Level> UNDEAD_REALM = ResourceKey.create(
             Registries.DIMENSION,
-            ResourceLocation.fromNamespaceAndPath(MagicCloak.MODID, "undead_realm_proto"));
+            ResourceLocation.fromNamespaceAndPath(MagicCloak.MODID, "undead_realm"));
 
     public DimensionTesterProto(Properties properties) {
         super(properties);
@@ -66,7 +66,7 @@ public class DimensionTesterProto extends Item {
 
     /**
      * 计算指定列的安全地表落点：先强制加载该区块，再用 Heightmap 取最高阻挡方块上方的空气位置。
-     * 平坦世界 (0,0) 列的深板岩顶面为 y=8，返回的脚部 y=9。
+     * noise 地形下返回 (0,0) 列真实地表的脚部坐标，避免埋进方块。
      */
     private static Vec3 safeSurfacePos(ServerLevel level, int x, int z) {
         level.getChunk(x >> 4, z >> 4);

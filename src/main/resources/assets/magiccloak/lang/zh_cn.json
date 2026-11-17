@@ -12,6 +12,7 @@
   "item.magiccloak.broken_hilt": "破碎剑柄",
   "item.magiccloak.quad_condensation_sword": "四凝之剑",
   "block.magiccloak.forge_station": "铸剑工艺站",
+  "block.magiccloak.sorrow_sand": "悲怨沙",
 
   "item.magiccloak.wind_core.story.1": "曾属御风者艾莉娅。",
   "item.magiccloak.wind_core.story.2": "她以一阵疾风卷走掠夺者的箭雨，",
@@ -36,5 +37,6 @@
 
   "entity.magiccloak.immune_boss_proto": "免疫Boss（测试）",
   "entity.magiccloak.undead_puppet": "亡灵傀儡",
-  "entity.magiccloak.soul_portal": "灵魂传送门"
+  "entity.magiccloak.soul_portal": "灵魂传送门",
+  "entity.magiccloak.realm_portal": "入侵传送门"
 }

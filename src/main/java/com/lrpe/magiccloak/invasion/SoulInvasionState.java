@@ -108,6 +108,19 @@ public class SoulInvasionState extends SavedData {
         setDirty();
     }
 
+    /**
+     * 开发用：从收集期直接进入入侵期（进度拉满），用于跳过漫长的自然取魂过程以验证传送门。
+     * 已处于入侵/终结期时不做任何改动。
+     */
+    public void forceInvasion() {
+        if (phase != Phase.COLLECTING) {
+            return;
+        }
+        soulProgress = INVASION_THRESHOLD;
+        phase = Phase.INVASION;
+        setDirty();
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("soul_progress", soulProgress);

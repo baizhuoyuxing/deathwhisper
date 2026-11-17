@@ -2,6 +2,7 @@ package com.lrpe.magiccloak.proto;
 
 import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.forge.registry.ForgeStationBlocks;
+import com.lrpe.magiccloak.realm.RealmBlocks;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -34,6 +35,7 @@ public class ProtoCreativeTab {
                         output.accept(new ItemStack(ProtoItems.BROKEN_HILT.get()));
                         output.accept(new ItemStack(ProtoItems.QUAD_SWORD.get()));
                         output.accept(new ItemStack(ForgeStationBlocks.FORGE_STATION_ITEM.get()));
+                        output.accept(new ItemStack(RealmBlocks.SORROW_SAND_ITEM.get()));
                     })
                     .build());
 }

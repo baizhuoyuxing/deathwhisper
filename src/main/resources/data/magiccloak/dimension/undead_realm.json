@@ -1,0 +1,11 @@
+{
+  "type": "magiccloak:undead_realm",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "magiccloak:dead_silent_wasteland"
+    },
+    "settings": "magiccloak:undead_realm"
+  }
+}
