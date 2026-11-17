@@ -1,0 +1,40 @@
+{
+  "item.magiccloak.forbidden_book_proto": "魔法禁书目录",
+  "item.magiccloak.data_tester_proto": "数据测试器",
+  "item.magiccloak.dimension_tester_proto": "维度测试器",
+  "item.magiccloak.slayer_sword_proto": "诛王剑（原型）",
+  "item.magiccloak.immune_boss_egg_proto": "免疫Boss刷怪蛋",
+  "item.magiccloak.undead_puppet_egg": "亡灵傀儡刷怪蛋",
+  "item.magiccloak.wind_core": "风之核心",
+  "item.magiccloak.forest_core": "林之核心",
+  "item.magiccloak.fire_core": "火之核心",
+  "item.magiccloak.mountain_core": "山之核心",
+  "item.magiccloak.broken_hilt": "破碎剑柄",
+  "item.magiccloak.quad_condensation_sword": "四凝之剑",
+  "block.magiccloak.forge_station": "铸剑工艺站",
+
+  "item.magiccloak.wind_core.story.1": "曾属御风者艾莉娅。",
+  "item.magiccloak.wind_core.story.2": "她以一阵疾风卷走掠夺者的箭雨，",
+  "item.magiccloak.wind_core.story.3": "又将最后的呼吸封入这枚核心。",
+  "item.magiccloak.forest_core.story.1": "曾属丛林守望者奥恩。",
+  "item.magiccloak.forest_core.story.2": "他与藤蔓同生，听树叶低语，",
+  "item.magiccloak.forest_core.story.3": "沉睡时把生机凝成了这块翡翠。",
+  "item.magiccloak.fire_core.story.1": "曾属燃炉法师伊格尼斯。",
+  "item.magiccloak.fire_core.story.2": "他在幽暗矿道点燃不熄之火，",
+  "item.magiccloak.fire_core.story.3": "炽热心跳至今仍在核心中跳动。",
+  "item.magiccloak.mountain_core.story.1": "曾属磐石守护者泰拉。",
+  "item.magiccloak.mountain_core.story.2": "她在深渊之城以身挡下灾厄，",
+  "item.magiccloak.mountain_core.story.3": "不屈的意志化为这块坚石。",
+
+  "item.magiccloak.broken_hilt.story.1": "这是四凝之剑折断后仅存的剑柄。",
+  "item.magiccloak.broken_hilt.story.2": "缠绕的旧绳仍残留着风林火山的气息，",
+  "item.magiccloak.broken_hilt.story.3": "等待四枚核心将它重新唤醒。",
+
+  "item.magiccloak.quad_condensation_sword.story.1": "四位法师的遗志在这柄剑中重聚。",
+  "item.magiccloak.quad_condensation_sword.story.2": "风疾、林韧、火烈、山坚，尽数汇于一刃。",
+  "item.magiccloak.quad_condensation_sword.story.3": "唯有它，能斩断笼罩世间的亡灵之灾。",
+
+  "entity.magiccloak.immune_boss_proto": "免疫Boss（测试）",
+  "entity.magiccloak.undead_puppet": "亡灵傀儡",
+  "entity.magiccloak.soul_portal": "灵魂传送门"
+}

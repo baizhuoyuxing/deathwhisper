@@ -1,5 +1,8 @@
 package com.lrpe.magiccloak;
 
+import com.lrpe.magiccloak.forge.registry.ForgeStationBlockEntities;
+import com.lrpe.magiccloak.forge.registry.ForgeStationBlocks;
+import com.lrpe.magiccloak.forge.registry.ForgeStationMenuTypes;
 import com.lrpe.magiccloak.proto.ProtoCreativeTab;
 import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.proto.ProtoItems;
@@ -18,5 +21,10 @@ public class MagicCloak {
         ProtoItems.ITEMS.register(modEventBus);
         ProtoEntities.ENTITY_TYPES.register(modEventBus);
         ProtoCreativeTab.TABS.register(modEventBus);
+        // 阶段 3：铸剑工艺站方块/方块实体/菜单
+        ForgeStationBlocks.BLOCKS.register(modEventBus);
+        ForgeStationBlocks.BLOCK_ITEMS.register(modEventBus);
+        ForgeStationBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        ForgeStationMenuTypes.MENUS.register(modEventBus);
     }
 }

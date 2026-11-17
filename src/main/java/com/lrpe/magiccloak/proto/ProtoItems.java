@@ -1,6 +1,9 @@
 package com.lrpe.magiccloak.proto;
 
 import com.lrpe.magiccloak.MagicCloak;
+import com.lrpe.magiccloak.core.ElementCore;
+import com.lrpe.magiccloak.gear.BrokenHilt;
+import com.lrpe.magiccloak.gear.QuadCondensationSword;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -36,4 +39,28 @@ public class ProtoItems {
     public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> UNDEAD_PUPPET_EGG =
             ITEMS.register("undead_puppet_egg", () -> new net.minecraft.world.item.SpawnEggItem(
                     ProtoEntities.UNDEAD_PUPPET.get(), 0x2A2130, 0x9AA7B8, new Item.Properties()));
+
+    /** 阶段 3 系统 C：风之核心（掠夺者前哨站）。 */
+    public static final DeferredItem<ElementCore> WIND_CORE =
+            ITEMS.registerItem("wind_core", props -> new ElementCore(ElementCore.ElementType.WIND, props), new Item.Properties());
+
+    /** 阶段 3 系统 C：林之核心（丛林神庙）。 */
+    public static final DeferredItem<ElementCore> FOREST_CORE =
+            ITEMS.registerItem("forest_core", props -> new ElementCore(ElementCore.ElementType.FOREST, props), new Item.Properties());
+
+    /** 阶段 3 系统 C：火之核心（废弃矿井）。 */
+    public static final DeferredItem<ElementCore> FIRE_CORE =
+            ITEMS.registerItem("fire_core", props -> new ElementCore(ElementCore.ElementType.FIRE, props), new Item.Properties());
+
+    /** 阶段 3 系统 C：山之核心（远古城市）。 */
+    public static final DeferredItem<ElementCore> MOUNTAIN_CORE =
+            ITEMS.registerItem("mountain_core", props -> new ElementCore(ElementCore.ElementType.MOUNTAIN, props), new Item.Properties());
+
+    /** 阶段 3 系统 C：破碎剑柄（四个下界合金锭合成，铸剑基础部件）。 */
+    public static final DeferredItem<BrokenHilt> BROKEN_HILT =
+            ITEMS.registerItem("broken_hilt", BrokenHilt::new, new Item.Properties());
+
+    /** 阶段 3 系统 C：四凝之剑（终极武器，铸剑工艺站铸造）。 */
+    public static final DeferredItem<QuadCondensationSword> QUAD_SWORD =
+            ITEMS.registerItem("quad_condensation_sword", QuadCondensationSword::new, new Item.Properties());
 }

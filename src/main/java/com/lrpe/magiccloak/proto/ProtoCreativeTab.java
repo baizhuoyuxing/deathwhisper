@@ -1,6 +1,7 @@
 package com.lrpe.magiccloak.proto;
 
 import com.lrpe.magiccloak.MagicCloak;
+import com.lrpe.magiccloak.forge.registry.ForgeStationBlocks;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -26,6 +27,13 @@ public class ProtoCreativeTab {
                         output.accept(new ItemStack(ProtoItems.SLAYER_SWORD.get()));
                         output.accept(new ItemStack(ProtoItems.IMMUNE_BOSS_EGG.get()));
                         output.accept(new ItemStack(ProtoItems.UNDEAD_PUPPET_EGG.get()));
+                        output.accept(new ItemStack(ProtoItems.WIND_CORE.get()));
+                        output.accept(new ItemStack(ProtoItems.FOREST_CORE.get()));
+                        output.accept(new ItemStack(ProtoItems.FIRE_CORE.get()));
+                        output.accept(new ItemStack(ProtoItems.MOUNTAIN_CORE.get()));
+                        output.accept(new ItemStack(ProtoItems.BROKEN_HILT.get()));
+                        output.accept(new ItemStack(ProtoItems.QUAD_SWORD.get()));
+                        output.accept(new ItemStack(ForgeStationBlocks.FORGE_STATION_ITEM.get()));
                     })
                     .build());
 }
