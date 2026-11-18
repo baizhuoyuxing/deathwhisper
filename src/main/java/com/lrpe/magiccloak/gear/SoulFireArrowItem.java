@@ -9,8 +9,17 @@ import net.minecraft.world.level.Level;
 /**
  * 「游魂箭」物品：外观与用法同原版箭，但发射出来的是 {@link SoulFireArrow}。
  *
- * <p>{@code ArrowItem} 在 NeoForge 下已经实现 {@code IArrowItem}，
- * 弓与弩会调 {@link #createArrow} 拿实体，所以这里只需要换一个投射物。
+ * <p>能不能被弓用，卡在两件事上：
+ * <ul>
+ *   <li><b>必须进 {@code minecraft:arrows} 物品标签</b>。弓的弹药谓词是
+ *       {@code ProjectileWeaponItem.ARROW_ONLY = stack.is(ItemTags.ARROWS)}，
+ *       不在这个标签里的物品根本扫不到，表现就是"拉弓拉不动"。
+ *       对应文件：{@code data/minecraft/tags/item/arrows.json}。</li>
+ *   <li>必须是 {@link ArrowItem} 的子类并覆盖 {@link #createArrow}。
+ *       {@code ProjectileWeaponItem.createProjectile} 里是
+ *       {@code ammo.getItem() instanceof ArrowItem ? ... : Items.ARROW}，
+ *       拿到 ArrowItem 后直接调它的 {@code createArrow}，所以继承 + 覆盖就够了。</li>
+ * </ul>
  */
 public class SoulFireArrowItem extends ArrowItem {
 
