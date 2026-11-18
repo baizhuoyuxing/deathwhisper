@@ -2,6 +2,7 @@ package com.lrpe.magiccloak.undead;
 
 import com.lrpe.magiccloak.invasion.LegionAlliance;
 import com.lrpe.magiccloak.invasion.LegionGoals;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -20,6 +21,9 @@ import net.minecraft.world.level.Level;
  *
  * <p>移动缓慢但几乎不被击退，近战重击伤害高；体型明显大于普通怪。本阶段只做实体与
  * 刷怪蛋，不接入自然生成。
+ *
+ * <p>攻击走 {@link TitanSmashGoal}：抬手动画先播，真正落锤才结算伤害，且两次挥击之间
+ * 留出额外间歇，做出「举锤蓄力 → 砸下 → 缓慢回位」的节奏。
  */
 public class BlackguardTitan extends Monster {
 
@@ -47,8 +51,8 @@ public class BlackguardTitan extends Monster {
 
     /**
      * 挥击动作时长：原版 6 tick（0.3 秒）太快，撑不起「举锤蓄力再砸」。
-     * 拉长到 20 tick（1 秒），正好与 {@code MeleeAttackGoal} 默认的 20 tick 冷却对齐，
-     * 模型里的三段动作（慢举 → 急砸 → 回位）才能完整播完。
+     * 拉长到 20 tick（1 秒），配合 {@link TitanSmashGoal} 的伤害延迟与额外间歇，
+     * 模型里的三段动作（慢举 → 急砸 → 回位）才能完整播完并被看见。
      */
     @Override
     public int getCurrentSwingDuration() {
@@ -58,7 +62,7 @@ public class BlackguardTitan extends Monster {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, true));
+        this.goalSelector.addGoal(2, new TitanSmashGoal(this, 1.0, true));
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.6));
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -71,5 +75,84 @@ public class BlackguardTitan extends Monster {
     @Override
     public boolean canAttack(LivingEntity target) {
         return !LegionAlliance.isLegionAlly(this, target) && super.canAttack(target);
+    }
+
+    /**
+     * 蓄力式近战：在 {@link MeleeAttackGoal} 基础上改两件事。
+     *
+     * <ul>
+     *   <li>起手只播放挥击动画，伤害推迟到 {@link #HIT_DELAY} tick 后（动画砸下的时刻）才结算，
+     *       不再出现「手刚抬起对方就掉血」；</li>
+     *   <li>在父类 20 tick 冷却之外再加 {@link #EXTRA_COOLDOWN}，两次落锤实际间隔约 2 秒。</li>
+     * </ul>
+     */
+    private static final class TitanSmashGoal extends MeleeAttackGoal {
+
+        /** 从起手到落锤的延迟（tick）。挥击总长 20 tick，13 tick 约在砸下完成处。 */
+        private static final int HIT_DELAY = 13;
+
+        /** 父类 20 tick 冷却之外追加的静止期，撑出蓄力节奏。 */
+        private static final int EXTRA_COOLDOWN = 20;
+
+        private int extraCooldown;
+        private int pendingHit = -1;
+        private LivingEntity pendingTarget;
+
+        TitanSmashGoal(BlackguardTitan mob, double speedModifier, boolean followingTargetEvenIfNotSeen) {
+            super(mob, speedModifier, followingTargetEvenIfNotSeen);
+        }
+
+        @Override
+        public void start() {
+            super.start();
+            this.extraCooldown = 0;
+            this.pendingHit = -1;
+            this.pendingTarget = null;
+        }
+
+        @Override
+        public void tick() {
+            this.tickPendingHit();
+            if (this.extraCooldown > 0) {
+                this.extraCooldown--;
+            }
+            super.tick();
+        }
+
+        /** 落锤结算：目标仍在近战范围内才吃这一下。 */
+        private void tickPendingHit() {
+            if (this.pendingHit < 0) {
+                return;
+            }
+            if (this.pendingHit > 0) {
+                this.pendingHit--;
+                return;
+            }
+            LivingEntity target = this.pendingTarget;
+            this.pendingHit = -1;
+            this.pendingTarget = null;
+            if (target != null && target.isAlive() && this.mob.isWithinMeleeAttackRange(target)) {
+                this.mob.doHurtTarget(target);
+            }
+        }
+
+        /** 只起手，不结算伤害；把伤害交给 {@link #tickPendingHit()}。 */
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target) {
+            if (!this.canPerformAttack(target)) {
+                return;
+            }
+            this.resetAttackCooldown();
+            this.extraCooldown = EXTRA_COOLDOWN;
+            this.mob.swing(InteractionHand.MAIN_HAND);
+            this.pendingTarget = target;
+            this.pendingHit = HIT_DELAY;
+        }
+
+        /** 额外间歇内、或上一锤尚未落地时不接受新的攻击指令。 */
+        @Override
+        protected boolean isTimeToAttack() {
+            return super.isTimeToAttack() && this.extraCooldown <= 0 && this.pendingHit < 0;
+        }
     }
 }
