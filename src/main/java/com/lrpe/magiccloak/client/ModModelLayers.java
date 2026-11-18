@@ -19,6 +19,9 @@ public class ModModelLayers {
     public static final ModelLayerLocation BLACKGUARD_TITAN =
             register("blackguard_titan");
 
+    public static final ModelLayerLocation NECROMANCER =
+            register("necromancer");
+
     public static final ModelLayerLocation SOUL_SHARD =
             register("soul_shard");
 

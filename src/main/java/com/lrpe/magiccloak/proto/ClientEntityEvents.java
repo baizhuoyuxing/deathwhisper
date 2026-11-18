@@ -3,10 +3,12 @@ package com.lrpe.magiccloak.proto;
 import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.client.ModModelLayers;
 import com.lrpe.magiccloak.client.model.BlackguardTitanModel;
+import com.lrpe.magiccloak.client.model.NecromancerModel;
 import com.lrpe.magiccloak.client.model.PuppetModel;
 import com.lrpe.magiccloak.client.model.SoulShardModel;
 import com.lrpe.magiccloak.client.model.WraithArcherModel;
 import com.lrpe.magiccloak.client.renderer.BlackguardTitanRenderer;
+import com.lrpe.magiccloak.client.renderer.NecromancerRenderer;
 import com.lrpe.magiccloak.client.renderer.PuppetRenderer;
 import com.lrpe.magiccloak.client.renderer.SoulFireArrowRenderer;
 import com.lrpe.magiccloak.client.renderer.SoulShardRenderer;
@@ -33,6 +35,7 @@ public class ClientEntityEvents {
         event.registerLayerDefinition(ModModelLayers.UNDEAD_PUPPET, PuppetModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.WRAITH_ARCHER, WraithArcherModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.BLACKGUARD_TITAN, BlackguardTitanModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.NECROMANCER, NecromancerModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.SOUL_SHARD, SoulShardModel::createBodyLayer);
     }
 
@@ -42,6 +45,7 @@ public class ClientEntityEvents {
         event.registerEntityRenderer(ProtoEntities.UNDEAD_PUPPET.get(), PuppetRenderer::new);
         event.registerEntityRenderer(ProtoEntities.WRAITH_ARCHER.get(), WraithArcherRenderer::new);
         event.registerEntityRenderer(ProtoEntities.BLACKGUARD_TITAN.get(), BlackguardTitanRenderer::new);
+        event.registerEntityRenderer(ProtoEntities.NECROMANCER.get(), NecromancerRenderer::new);
         event.registerEntityRenderer(ProtoEntities.SOUL_SHARD.get(), SoulShardRenderer::new);
         event.registerEntityRenderer(ProtoEntities.SOUL_FIRE_ARROW.get(), SoulFireArrowRenderer::new);
         event.registerEntityRenderer(ProtoEntities.SOUL_PORTAL.get(), SoulPortalRenderer::new);

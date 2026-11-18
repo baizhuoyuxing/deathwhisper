@@ -6,6 +6,7 @@ import com.lrpe.magiccloak.invasion.SoulPortalEntity;
 import com.lrpe.magiccloak.invasion.UndeadPuppet;
 import com.lrpe.magiccloak.gear.SoulFireArrow;
 import com.lrpe.magiccloak.undead.BlackguardTitan;
+import com.lrpe.magiccloak.undead.Necromancer;
 import com.lrpe.magiccloak.undead.SoulShard;
 import com.lrpe.magiccloak.undead.WraithArcher;
 import net.minecraft.core.registries.Registries;
@@ -67,8 +68,16 @@ public class ProtoEntities {
                             .eyeHeight(2.4F)
                             .build("blackguard_titan"));
 
-    /** 游魂射手投掷的灵魂碎片：小型抛物线投掷物。 */
-    public static final DeferredHolder<EntityType<?>, EntityType<SoulShard>> SOUL_SHARD =
+    /** 最终 Boss「亡灵法师」：三阶段施法型首领，0.9×2.6。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<Necromancer>> NECROMANCER =
+            ENTITY_TYPES.register("necromancer", () ->
+                    EntityType.Builder.<Necromancer>of(Necromancer::new, MobCategory.MONSTER)
+                            .sized(0.9F, 2.6F)
+                            .eyeHeight(2.4F)
+                            .clientTrackingRange(10)
+                            .build("necromancer"));
+
+    /** 游魂射手投掷的灵魂碎片：小型抛物线投掷物。 */    public static final DeferredHolder<EntityType<?>, EntityType<SoulShard>> SOUL_SHARD =
             ENTITY_TYPES.register("soul_shard", () ->
                     EntityType.Builder.<SoulShard>of(SoulShard::new, MobCategory.MISC)
                             .sized(0.3125F, 0.3125F)
