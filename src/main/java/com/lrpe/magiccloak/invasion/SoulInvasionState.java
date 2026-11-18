@@ -133,6 +133,18 @@ public class SoulInvasionState extends SavedData {
         setDirty();
     }
 
+    /**
+     * 开发用：把状态机拉回收集期、进度清零。
+     *
+     * <p>一旦进过入侵期，{@code isCollecting()} 就恒为 false，取魂事件与 HUD 都不再工作；
+     * 调试验证取魂流程前需要先回到收集期。
+     */
+    public void debugReset() {
+        soulProgress = 0;
+        phase = Phase.COLLECTING;
+        setDirty();
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("soul_progress", soulProgress);

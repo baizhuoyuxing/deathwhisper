@@ -41,6 +41,15 @@ public class DevCommandEvents {
                                             true);
                                     return Command.SINGLE_SUCCESS;
                                 }))
+                        .then(Commands.literal("reset")
+                                .requires(source -> source.hasPermission(2))
+                                .executes(context -> {
+                                    SoulInvasionState.get(context.getSource().getServer().overworld()).debugReset();
+                                    context.getSource().sendSuccess(
+                                            () -> Component.literal("状态机已回到收集期，摄魂进度清零"),
+                                            true);
+                                    return Command.SINGLE_SUCCESS;
+                                }))
                         .then(Commands.literal("soul")
                                 .requires(source -> source.hasPermission(2))
                                 .then(Commands.argument("amount",
