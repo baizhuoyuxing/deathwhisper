@@ -33,6 +33,12 @@ public class SoulInvasionState extends SavedData {
     private int soulProgress = 0;
     private Phase phase = Phase.COLLECTING;
 
+    /** 每个游戏日被动增加的灵魂数。 */
+    public static final int DAILY_ACCRUAL = 100;
+
+    /** 上一次结算日常增量的世界天数；-1 表示尚未初始化（首次进入时不补发历史）。 */
+    private long lastAccruedDay = -1L;
+
     public static SoulInvasionState create() {
         return new SoulInvasionState();
     }
@@ -41,6 +47,7 @@ public class SoulInvasionState extends SavedData {
         SoulInvasionState state = new SoulInvasionState();
         state.soulProgress = tag.getInt("soul_progress");
         state.phase = Phase.valueOf(tag.getString("phase"));
+        state.lastAccruedDay = tag.contains("last_accrued_day") ? tag.getLong("last_accrued_day") : -1L;
         return state;
     }
 
@@ -109,6 +116,37 @@ public class SoulInvasionState extends SavedData {
     }
 
     /**
+     * 结算「每过一个游戏日被动 +{@link #DAILY_ACCRUAL} 灵魂」。
+     *
+     * <p>由 {@link SoulDailyAccrual} 每 tick 调用，传入当前世界天数（{@code dayTime / 24000}）。
+     * 掉帧、服务器卡顿或长时间离线导致一次跨越多天时，按天数差额一次性补齐。
+     * 首次调用只记录基准天数、不补发历史；时间被调回（天数倒退）时不做任何事。
+     * 只在收集期增加进度，且达到阈值会触发入侵。
+     */
+    public void accrueDailySouls(long currentDay) {
+        if (lastAccruedDay < 0L) {
+            lastAccruedDay = currentDay;
+            setDirty();
+            return;
+        }
+        if (currentDay <= lastAccruedDay) {
+            return;
+        }
+        long days = currentDay - lastAccruedDay;
+        lastAccruedDay = currentDay;
+        if (phase == Phase.COLLECTING) {
+            long add = days * (long) DAILY_ACCRUAL;
+            addSoul((int) Math.min(Integer.MAX_VALUE, add));
+        }
+        setDirty();
+    }
+
+    /** 当前记录的日常结算基准天数，供调试输出。 */
+    public long getLastAccruedDay() {
+        return lastAccruedDay;
+    }
+
+    /**
      * 开发用：从收集期直接进入入侵期（进度拉满），用于跳过漫长的自然取魂过程以验证传送门。
      * 已处于入侵/终结期时不做任何改动。
      */
@@ -149,6 +187,7 @@ public class SoulInvasionState extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("soul_progress", soulProgress);
         tag.putString("phase", phase.name());
+        tag.putLong("last_accrued_day", lastAccruedDay);
         return tag;
     }
 }
