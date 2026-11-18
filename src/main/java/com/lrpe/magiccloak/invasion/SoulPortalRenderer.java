@@ -22,7 +22,7 @@ public class SoulPortalRenderer extends EntityRenderer<SoulPortalEntity> {
             ResourceLocation.fromNamespaceAndPath("magiccloak", "textures/entity/soul_portal.png");
 
     /** 满状态时能量体的基础格大小（四边形原始为 1 格），让传送门更醒目。 */
-    private static final float BASE_SIZE = 1.6F;
+    private static final float BASE_SIZE = 1.0F;
 
     public SoulPortalRenderer(EntityRendererProvider.Context context) {
         super(context);
