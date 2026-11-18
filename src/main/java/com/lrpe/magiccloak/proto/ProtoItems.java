@@ -73,4 +73,13 @@ public class ProtoItems {
     /** 阶段 3 系统 C：四凝之剑（终极武器，铸剑工艺站铸造）。 */
     public static final DeferredItem<QuadCondensationSword> QUAD_SWORD =
             ITEMS.registerItem("quad_condensation_sword", QuadCondensationSword::new, new Item.Properties());
+
+    /**
+     * 游魂射手的掉落物：游魂之火。
+     *
+     * <p>必掉（100%），数量按 1 / 2 / 3 个以 40 / 40 / 20 的权重分布，
+     * 见 {@code data/magiccloak/loot_table/entities/wraith_archer.json}。
+     */
+    public static final DeferredItem<Item> SOUL_FLAME =
+            ITEMS.registerItem("soul_flame", Item::new, new Item.Properties());
 }

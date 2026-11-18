@@ -2,7 +2,10 @@ package com.lrpe.magiccloak.undead;
 
 import com.lrpe.magiccloak.invasion.LegionAlliance;
 import com.lrpe.magiccloak.invasion.LegionGoals;
+import com.lrpe.magiccloak.proto.ProtoItems;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -15,6 +18,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
@@ -36,6 +40,24 @@ public class WraithArcher extends Monster implements RangedAttackMob {
                 .add(Attributes.MOVEMENT_SPEED, 0.32)
                 .add(Attributes.ATTACK_DAMAGE, 2.0)
                 .add(Attributes.FOLLOW_RANGE, 24.0);
+    }
+
+    /**
+     * 死亡掉落：必掉「游魂之火」。
+     *
+     * <p>数量按 1 / 2 / 3 个以 40 / 40 / 20 的权重分布：掷 0~1 的随机数，
+     * 落在前 20% 掉 3 个，接下来 40%（0.20~0.60）掉 2 个，剩余 40% 掉 1 个。
+     * 用 {@code dropCustomDeathLoot} 而不是战利品表，是因为 1.21 里
+     * {@code Mob.getLootTable()} 为 final、{@code EntityType.Builder} 又没有
+     * {@code lootTable()} 入口，手动控制在概率上也更直观。
+     */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+
+        float roll = this.getRandom().nextFloat();
+        int count = roll < 0.20F ? 3 : (roll < 0.60F ? 2 : 1);
+        this.spawnAtLocation(new ItemStack(ProtoItems.SOUL_FLAME.get(), count));
     }
 
     @Override
