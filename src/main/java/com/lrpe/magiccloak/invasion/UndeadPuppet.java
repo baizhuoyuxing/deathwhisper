@@ -68,10 +68,22 @@ public class UndeadPuppet extends Zombie {
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(0, new HurtByTargetGoal(this));
-        // 猎杀附近任意生物，但不攻击其他亡灵傀儡（避免同类互殴）
+        // 猎杀附近任意生物，但同阵营（傀儡/游魂射手/黑铠殓骸）一律排除
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(
                 this, LivingEntity.class, 10, true, false,
-                target -> !(target instanceof UndeadPuppet)));
+                target -> !LegionAlliance.isLegionAlly(this, target)));
+    }
+
+    /**
+     * 军团盟友不可被选为攻击目标。
+     *
+     * <p>{@code NearestAttackableTargetGoal} 之外，{@link HurtByTargetGoal}
+     * 也会在受击时把攻击者塞成目标，这里统一在 {@code canAttack} 兜底拦截，
+     * 保证傀儡即使被射手/黑铠误伤也不会还手。
+     */
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return !LegionAlliance.isLegionAlly(this, target) && super.canAttack(target);
     }
 
     /**

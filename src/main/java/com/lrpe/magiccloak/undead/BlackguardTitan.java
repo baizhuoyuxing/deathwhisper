@@ -1,6 +1,8 @@
 package com.lrpe.magiccloak.undead;
 
+import com.lrpe.magiccloak.invasion.LegionAlliance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -48,5 +50,11 @@ public class BlackguardTitan extends Monster {
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    /** 不攻击同阵营盟友（亡灵傀儡、游魂射手），被误伤也不还手。 */
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return !LegionAlliance.isLegionAlly(this, target) && super.canAttack(target);
     }
 }
