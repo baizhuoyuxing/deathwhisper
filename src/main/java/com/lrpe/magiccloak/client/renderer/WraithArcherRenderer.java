@@ -26,8 +26,15 @@ public class WraithArcherRenderer extends HumanoidMobRenderer<WraithArcher, Wrai
         return TEXTURE;
     }
 
+    /**
+     * 2 倍几何 + 0.5 缩放，需补偿原版固定平移被折半造成的下沉。
+     *
+     * <p>模型脚底在 y=48，原版 {@code translate(0,-1.501,0)} 会被 {@code scale(0.5)}
+     * 折成 0.75 格，不足 1.5 格，导致下半身陷入地面。补 -1.5 平移（缩放后 +0.75 格）修正。
+     */
     @Override
     protected void scale(WraithArcher entity, PoseStack poseStack, float partialTickTime) {
         poseStack.scale(0.5F, 0.5F, 0.5F);
+        poseStack.translate(0.0F, -1.5F, 0.0F);
     }
 }
