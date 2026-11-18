@@ -5,6 +5,7 @@ import com.lrpe.magiccloak.client.ModModelLayers;
 import com.lrpe.magiccloak.client.model.WraithArcherModel;
 import com.lrpe.magiccloak.undead.WraithArcher;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +18,10 @@ public class WraithArcherRenderer extends HumanoidMobRenderer<WraithArcher, Wrai
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             MagicCloak.MODID, "textures/entity/wraith_archer.png");
 
+    /** 上一 tick 的剩余蓄力值，用于按 partialTick 插值。 */
+    private float lastCast = 0.0F;
+    private int lastTickCount = -1;
+
     public WraithArcherRenderer(EntityRendererProvider.Context context) {
         super(context, new WraithArcherModel(context.bakeLayer(ModModelLayers.WRAITH_ARCHER)), 0.5F);
     }
@@ -24,6 +29,22 @@ public class WraithArcherRenderer extends HumanoidMobRenderer<WraithArcher, Wrai
     @Override
     public ResourceLocation getTextureLocation(WraithArcher entity) {
         return TEXTURE;
+    }
+
+    /**
+     * 蓄力 tick 是每秒 20 次同步的整数，直接喂给模型抬手会一顿一顿。
+     * 这里在 tick 边界存旧值，再按 partialTick 线性插值，得到每帧连续的进度。
+     */
+    @Override
+    public void render(WraithArcher entity, float entityYaw, float partialTick,
+                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (entity.tickCount != this.lastTickCount) {
+            this.lastCast = this.model.castTicks;
+            this.lastTickCount = entity.tickCount;
+        }
+        float now = entity.getCastTicks();
+        this.model.castTicks = this.lastCast + (now - this.lastCast) * partialTick;
+        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
     /**

@@ -22,6 +22,14 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
  */
 public class WraithArcherModel extends HumanoidModel<WraithArcher> {
 
+    /**
+     * 由渲染器每帧写入的「插值后」剩余蓄力 tick。
+     *
+     * <p>{@code setupAnim} 拿不到 partialTick，直接用同步过来的整数 tick 只有 20Hz，
+     * 抬手会一顿一顿。渲染器插值后写进这里，模型只读它。
+     */
+    public float castTicks = 0.0F;
+
     public WraithArcherModel(ModelPart root) {
         super(root);
     }
@@ -35,8 +43,8 @@ public class WraithArcherModel extends HumanoidModel<WraithArcher> {
                           float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
-        int cast = entity.getCastTicks();
-        if (cast <= 0) {
+        float cast = this.castTicks;
+        if (cast <= 0.0F) {
             return;
         }
         // 0 → 1 的蓄力进度；前 60% 抬满，之后保持高举直到出手

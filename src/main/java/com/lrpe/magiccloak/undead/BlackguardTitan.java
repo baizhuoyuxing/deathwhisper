@@ -2,6 +2,8 @@ package com.lrpe.magiccloak.undead;
 
 import com.lrpe.magiccloak.invasion.LegionAlliance;
 import com.lrpe.magiccloak.invasion.LegionGoals;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,7 +25,7 @@ import net.minecraft.world.level.Level;
  * 刷怪蛋，不接入自然生成。
  *
  * <p>攻击走 {@link TitanSmashGoal}：抬手动画先播，真正落锤才结算伤害，且两次挥击之间
- * 留出额外间歇，做出「举锤蓄力 → 砸下 → 缓慢回位」的节奏。
+ * 留出额外间歇，做出「举锤蓄力 → 砸下 → 缓慢回位」的节奏。举手与落锤各自配了金属音。
  */
 public class BlackguardTitan extends Monster {
 
@@ -36,7 +38,7 @@ public class BlackguardTitan extends Monster {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 80.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.22)
-                .add(Attributes.ATTACK_DAMAGE, 10.0)
+                .add(Attributes.ATTACK_DAMAGE, 14.0)
                 .add(Attributes.ARMOR, 12.0)
                 .add(Attributes.ARMOR_TOUGHNESS, 8.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
@@ -51,12 +53,12 @@ public class BlackguardTitan extends Monster {
 
     /**
      * 挥击动作时长：原版 6 tick（0.3 秒）太快，撑不起「举锤蓄力再砸」。
-     * 拉长到 20 tick（1 秒），配合 {@link TitanSmashGoal} 的伤害延迟与额外间歇，
+     * 拉长到 26 tick（1.3 秒），配合 {@link TitanSmashGoal} 的伤害延迟与额外间歇，
      * 模型里的三段动作（慢举 → 急砸 → 回位）才能完整播完并被看见。
      */
     @Override
     public int getCurrentSwingDuration() {
-        return 20;
+        return 26;
     }
 
     @Override
@@ -78,21 +80,22 @@ public class BlackguardTitan extends Monster {
     }
 
     /**
-     * 蓄力式近战：在 {@link MeleeAttackGoal} 基础上改两件事。
+     * 蓄力式近战：在 {@link MeleeAttackGoal} 基础上改三件事。
      *
      * <ul>
-     *   <li>起手只播放挥击动画，伤害推迟到 {@link #HIT_DELAY} tick 后（动画砸下的时刻）才结算，
-     *       不再出现「手刚抬起对方就掉血」；</li>
-     *   <li>在父类 20 tick 冷却之外再加 {@link #EXTRA_COOLDOWN}，两次落锤实际间隔约 2 秒。</li>
+     *   <li>起手只播放挥击动画与金属摩擦声，伤害推迟到 {@link #HIT_DELAY} tick 后
+     *       （动画砸下的时刻）才结算，不再出现「手刚抬起对方就掉血」；</li>
+     *   <li>落锤瞬间补一声铁砧落地音；</li>
+     *   <li>在父类 20 tick 冷却之外再加 {@link #EXTRA_COOLDOWN}，两次落锤实际间隔约 2.8 秒。</li>
      * </ul>
      */
     private static final class TitanSmashGoal extends MeleeAttackGoal {
 
-        /** 从起手到落锤的延迟（tick）。挥击总长 20 tick，13 tick 约在砸下完成处。 */
-        private static final int HIT_DELAY = 13;
+        /** 从起手到落锤的延迟（tick）。挥击总长 26 tick，16 tick 约在砸下进行中。 */
+        private static final int HIT_DELAY = 16;
 
         /** 父类 20 tick 冷却之外追加的静止期，撑出蓄力节奏。 */
-        private static final int EXTRA_COOLDOWN = 20;
+        private static final int EXTRA_COOLDOWN = 30;
 
         private int extraCooldown;
         private int pendingHit = -1;
@@ -132,6 +135,7 @@ public class BlackguardTitan extends Monster {
             this.pendingHit = -1;
             this.pendingTarget = null;
             if (target != null && target.isAlive() && this.mob.isWithinMeleeAttackRange(target)) {
+                this.mob.playSound(SoundEvents.ANVIL_LAND, 1.0F, 0.85F);
                 this.mob.doHurtTarget(target);
             }
         }
@@ -145,6 +149,8 @@ public class BlackguardTitan extends Monster {
             this.resetAttackCooldown();
             this.extraCooldown = EXTRA_COOLDOWN;
             this.mob.swing(InteractionHand.MAIN_HAND);
+            // 举手起势的金属摩擦声
+            this.mob.playSound(SoundEvents.IRON_GOLEM_STEP, 1.0F, 0.65F);
             this.pendingTarget = target;
             this.pendingHit = HIT_DELAY;
         }

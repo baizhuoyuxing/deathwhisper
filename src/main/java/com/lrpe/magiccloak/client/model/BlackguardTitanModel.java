@@ -19,6 +19,15 @@ import net.minecraft.util.Mth;
  */
 public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
 
+    /**
+     * 由渲染器每帧写入的「插值后」挥击进度（0~1）。
+     *
+     * <p>{@code setupAnim} 拿不到 partialTick，直接用 {@code entity.attackAnim} 只有 20Hz，
+     * 一秒 20 帧的动作在 60FPS 下会顿成齿轮。渲染器在 render 里用
+     * {@code entity.getAttackAnim(partialTick)} 算好平滑值写进这里，模型只读它。
+     */
+    public float swingProgress = 0.0F;
+
     private final ModelPart root;
     private final ModelPart head;
     private final ModelPart body;
@@ -176,7 +185,7 @@ public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
         // 攻击动作：慢举过顶（蓄力）→ 急砸而下（爆发）→ 回位，由 attackAnim 0→1 驱动。
         // 时长由 BlackguardTitan.getCurrentSwingDuration() 拉长到 20 tick。
         // 手臂 pivot 在肩部 (0,-7,0)，xRot 负值是向后上方抬。
-        float swing = entity.attackAnim;
+        float swing = this.swingProgress;
         if (swing > 0.0F && swing < 1.0F) {
             float armRot;
             float lean;

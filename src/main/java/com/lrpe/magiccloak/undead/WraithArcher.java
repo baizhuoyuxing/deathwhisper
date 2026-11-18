@@ -34,8 +34,8 @@ import net.minecraft.world.level.Level;
  */
 public class WraithArcher extends Monster implements RangedAttackMob {
 
-    /** 抬手蓄力时长（tick）：1 秒。 */
-    public static final int CAST_DURATION = 20;
+    /** 抬手蓄力时长（tick）：1.4 秒。 */
+    public static final int CAST_DURATION = 28;
 
     /** 同步给客户端的剩余蓄力 tick，供模型驱动抬手动画。 */
     private static final EntityDataAccessor<Integer> DATA_CAST_TICKS =
