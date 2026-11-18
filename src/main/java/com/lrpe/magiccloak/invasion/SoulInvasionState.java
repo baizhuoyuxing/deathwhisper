@@ -121,6 +121,18 @@ public class SoulInvasionState extends SavedData {
         setDirty();
     }
 
+    /**
+     * 开发用：把进度直接设到指定值（低于阈值，不会触发入侵），用于验证 HUD 进度条。
+     * 只在收集期生效。
+     */
+    public void debugSetProgress(int value) {
+        if (phase != Phase.COLLECTING) {
+            return;
+        }
+        soulProgress = Math.max(0, Math.min(INVASION_THRESHOLD - 1, value));
+        setDirty();
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("soul_progress", soulProgress);

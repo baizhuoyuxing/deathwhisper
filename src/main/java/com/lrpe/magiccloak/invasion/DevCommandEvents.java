@@ -2,6 +2,7 @@ package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.MagicCloak;
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <ul>
  *   <li>{@code /magiccloak portal}：直接进入入侵期并在玩家当前位置建立主世界↔亡灵领域配对传送门，
  *       用于跳过漫长的自然取魂过程（自然触发需 6000 次取魂），验证传送门双向往返。</li>
+ *   <li>{@code /magiccloak soul <n>}：把摄魂进度直接设成 n（必须低于阈值），用于验证 HUD 进度条。</li>
  * </ul>
  */
 @EventBusSubscriber(modid = MagicCloak.MODID)
@@ -38,6 +40,23 @@ public class DevCommandEvents {
                                             () -> Component.literal("入侵传送门已建立，主世界门在你东侧 2 格"),
                                             true);
                                     return Command.SINGLE_SUCCESS;
-                                })));
+                                }))
+                        .then(Commands.literal("soul")
+                                .requires(source -> source.hasPermission(2))
+                                .then(Commands.argument("amount",
+                                                IntegerArgumentType.integer(0, SoulInvasionState.INVASION_THRESHOLD - 1))
+                                        .executes(context -> {
+                                            int amount = IntegerArgumentType.getInteger(context, "amount");
+                                            SoulInvasionState state = SoulInvasionState.get(
+                                                    context.getSource().getServer().overworld());
+                                            state.debugSetProgress(amount);
+
+                                            final int shown = amount;
+                                            context.getSource().sendSuccess(
+                                                    () -> Component.literal("摄魂进度设为 " + shown + " / "
+                                                            + SoulInvasionState.INVASION_THRESHOLD),
+                                                    true);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))));
     }
 }

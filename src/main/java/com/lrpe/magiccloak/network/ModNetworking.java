@@ -2,6 +2,7 @@ package com.lrpe.magiccloak.network;
 
 import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.gear.QuadCondensationSword;
+import com.lrpe.magiccloak.network.SoulProgressPayload;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -38,7 +39,16 @@ public class ModNetworking {
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
-                .playToServer(DoubleJumpPayload.TYPE, DoubleJumpPayload.STREAM_CODEC, ModNetworking::handleDoubleJump);
+                .playToServer(DoubleJumpPayload.TYPE, DoubleJumpPayload.STREAM_CODEC, ModNetworking::handleDoubleJump)
+                .playToClient(SoulProgressPayload.TYPE, SoulProgressPayload.STREAM_CODEC, ModNetworking::handleSoulProgress);
+    }
+
+    /**
+     * 服务端每秒推送的摄魂进度。只在客户端执行，服务端永远不会走到这里，
+     * 所以引用 client-only 的 {@code SoulProgressHud} 不会在专用服务器上触发类加载。
+     */
+    private static void handleSoulProgress(SoulProgressPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> com.lrpe.magiccloak.client.SoulProgressHud.update(payload));
     }
 
     private static void handleDoubleJump(DoubleJumpPayload payload, IPayloadContext context) {
