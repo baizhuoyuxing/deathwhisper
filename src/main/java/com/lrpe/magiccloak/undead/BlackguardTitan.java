@@ -30,13 +30,19 @@ public class BlackguardTitan extends Monster {
     /** 黑铠殓骸属性：厚血、重甲与韧性、高击退抗性、慢移速、重击。 */
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 65.0)
+                .add(Attributes.MAX_HEALTH, 80.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.22)
                 .add(Attributes.ATTACK_DAMAGE, 10.0)
                 .add(Attributes.ARMOR, 12.0)
                 .add(Attributes.ARMOR_TOUGHNESS, 8.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
                 .add(Attributes.FOLLOW_RANGE, 28.0);
+    }
+
+    /** 击杀奖励经验：固定 6 点。{@code getExperienceReward} 为 final，只能覆盖底层。 */
+    @Override
+    protected int getBaseExperienceReward() {
+        return 6;
     }
 
     @Override

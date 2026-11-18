@@ -36,10 +36,16 @@ public class WraithArcher extends Monster implements RangedAttackMob {
     /** 游魂射手属性：中等血量、标准移速、较大索敌范围；近战伤害较低，主要靠投射物。 */
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 16.0)
+                .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.32)
                 .add(Attributes.ATTACK_DAMAGE, 2.0)
                 .add(Attributes.FOLLOW_RANGE, 24.0);
+    }
+
+    /** 击杀奖励经验：固定 6 点。{@code getExperienceReward} 为 final，只能覆盖底层。 */
+    @Override
+    protected int getBaseExperienceReward() {
+        return 6;
     }
 
     /**
