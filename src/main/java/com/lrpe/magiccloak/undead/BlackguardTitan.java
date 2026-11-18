@@ -49,7 +49,10 @@ public class BlackguardTitan extends Monster {
         this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        // 与亡灵傀儡一致：猎杀附近任意生物，但同军团（傀儡/射手/自身）一律排除
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
+                this, LivingEntity.class, 10, true, false,
+                target -> !LegionAlliance.isLegionAlly(this, target)));
     }
 
     /** 不攻击同阵营盟友（亡灵傀儡、游魂射手），被误伤也不还手。 */
