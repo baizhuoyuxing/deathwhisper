@@ -1,6 +1,7 @@
 package com.lrpe.magiccloak.undead;
 
 import com.lrpe.magiccloak.proto.ProtoEntities;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -56,6 +57,22 @@ public class SoulShard extends ThrowableProjectile {
         super.onHit(result);
         if (!this.level().isClientSide) {
             this.discard();
+        }
+    }
+
+    /** 飞行时拖一串青蓝灵魂火粒子，视觉上就是一团魂火而不是一块碎石。 */
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide) {
+            for (int i = 0; i < 2; i++) {
+                this.level().addParticle(
+                        ParticleTypes.SOUL_FIRE_FLAME,
+                        this.getX() + (this.random.nextDouble() - 0.5D) * 0.35D,
+                        this.getY() + (this.random.nextDouble() - 0.5D) * 0.35D,
+                        this.getZ() + (this.random.nextDouble() - 0.5D) * 0.35D,
+                        0.0D, 0.0D, 0.0D);
+            }
         }
     }
 }

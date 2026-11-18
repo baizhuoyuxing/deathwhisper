@@ -3,6 +3,7 @@ package com.lrpe.magiccloak.client.model;
 import com.lrpe.magiccloak.undead.WraithArcher;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -23,6 +24,35 @@ public class WraithArcherModel extends HumanoidModel<WraithArcher> {
 
     public WraithArcherModel(ModelPart root) {
         super(root);
+    }
+
+    /**
+     * 抬手蓄力：仿唤魔者施法，双臂高举至头顶、略向外张开、头轻微后仰。
+     * 只覆盖蓄力这一段，未蓄力时完全沿用 {@link HumanoidModel} 的走路／挥手。
+     */
+    @Override
+    public void setupAnim(WraithArcher entity, float limbSwing, float limbSwingAmount,
+                          float ageInTicks, float netHeadYaw, float headPitch) {
+        super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+
+        int cast = entity.getCastTicks();
+        if (cast <= 0) {
+            return;
+        }
+        // 0 → 1 的蓄力进度；前 60% 抬满，之后保持高举直到出手
+        float progress = 1.0F - cast / (float) WraithArcher.CAST_DURATION;
+        float rise = Mth.clamp(progress / 0.6F, 0.0F, 1.0F);
+
+        this.rightArm.xRot = -2.55F * rise;
+        this.leftArm.xRot = -2.55F * rise;
+        this.rightArm.zRot = -0.32F * rise;
+        this.leftArm.zRot = 0.32F * rise;
+        this.rightArm.yRot = -0.18F * rise;
+        this.leftArm.yRot = 0.18F * rise;
+
+        this.head.xRot = -0.30F * rise;
+        // 上身随抬手微微后仰
+        this.body.xRot = -0.12F * rise;
     }
 
     public static LayerDefinition createBodyLayer() {

@@ -172,5 +172,25 @@ public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
                 (-0.2F + 1.5F * Mth.triangleWave(limbSwing, 13.0F)) * limbSwingAmount;
         this.leftArm.xRot =
                 (-0.2F - 1.5F * Mth.triangleWave(limbSwing, 13.0F)) * limbSwingAmount;
+
+        // 攻击动作：双手高举过顶 → 重砸而下 → 回位，由 attackAnim 0→1 驱动。
+        // 手臂 pivot 在肩部 (0,-7,0)，xRot 负值是向后上方抬。
+        float swing = entity.attackAnim;
+        if (swing > 0.0F && swing < 1.0F) {
+            float armRot;
+            if (swing < 0.35F) {
+                armRot = Mth.lerp(swing / 0.35F, 0.0F, -2.55F);       // 抬到头顶
+            } else if (swing < 0.70F) {
+                armRot = Mth.lerp((swing - 0.35F) / 0.35F, -2.55F, 0.70F); // 砸下
+            } else {
+                armRot = Mth.lerp((swing - 0.70F) / 0.30F, 0.70F, 0.0F);   // 回位
+            }
+            this.rightArm.xRot = armRot;
+            this.leftArm.xRot = armRot;
+            this.rightArm.zRot = -0.14F;
+            this.leftArm.zRot = 0.14F;
+            // 砸下瞬间上身前倾
+            this.body.xRot = Mth.sin((swing - 0.35F) * 3.1416F) * 0.18F;
+        }
     }
 }

@@ -3,6 +3,9 @@ package com.lrpe.magiccloak.undead;
 import com.lrpe.magiccloak.invasion.LegionAlliance;
 import com.lrpe.magiccloak.invasion.LegionGoals;
 import com.lrpe.magiccloak.proto.ProtoItems;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -24,10 +27,22 @@ import net.minecraft.world.level.Level;
 /**
  * 普通怪「游魂射手」：骷髅式人形亡灵，远程投掷 {@link SoulShard}。
  *
- * <p>通过 {@link RangedAttackGoal} 保持距离、在视野内周期投掷灵魂碎片；玩家靠近时
- * 目标会驱动其走位重新拉开距离。本阶段只做实体与刷怪蛋，不接入自然生成。
+ * <p>攻击不是立刻出手：命中目标后先进入 1 秒的「抬手蓄力」（仿唤魔者施法），
+ * 这段时间原地站定、双手高举，模型据此播放抬手动作，蓄力结束才把魂火掷出去。
+ *
+ * <p>蓄力剩余 tick 通过 {@link SynchedEntityData} 同步到客户端，否则客机看不到引入动作。
  */
 public class WraithArcher extends Monster implements RangedAttackMob {
+
+    /** 抬手蓄力时长（tick）：1 秒。 */
+    public static final int CAST_DURATION = 20;
+
+    /** 同步给客户端的剩余蓄力 tick，供模型驱动抬手动画。 */
+    private static final EntityDataAccessor<Integer> DATA_CAST_TICKS =
+            SynchedEntityData.defineId(WraithArcher.class, EntityDataSerializers.INT);
+
+    /** 蓄力期间锁定的目标；蓄力结束才真正射出。 */
+    private LivingEntity pendingTarget;
 
     public WraithArcher(EntityType<? extends WraithArcher> type, Level level) {
         super(type, level);
@@ -46,6 +61,21 @@ public class WraithArcher extends Monster implements RangedAttackMob {
     @Override
     protected int getBaseExperienceReward() {
         return 6;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_CAST_TICKS, 0);
+    }
+
+    /** 剩余蓄力 tick，0 表示未在蓄力。 */
+    public int getCastTicks() {
+        return this.entityData.get(DATA_CAST_TICKS);
+    }
+
+    public boolean isCasting() {
+        return this.getCastTicks() > 0;
     }
 
     /**
@@ -85,8 +115,45 @@ public class WraithArcher extends Monster implements RangedAttackMob {
         return !LegionAlliance.isLegionAlly(this, target) && super.canAttack(target);
     }
 
+    /**
+     * 触发攻击：不在这里射，而是进入抬手蓄力并锁住目标。
+     * 真正的出手在蓄力结束时的 {@link #releaseShard()}。
+     */
     @Override
     public void performRangedAttack(LivingEntity target, float velocity) {
+        if (this.isCasting()) {
+            return;
+        }
+        this.entityData.set(DATA_CAST_TICKS, CAST_DURATION);
+        this.pendingTarget = target;
+        this.getNavigation().stop();
+        this.setTarget(target);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide || !this.isCasting()) {
+            return;
+        }
+        // 蓄力期间站定，只保留朝向
+        this.getNavigation().stop();
+        int remain = this.getCastTicks() - 1;
+        this.entityData.set(DATA_CAST_TICKS, remain);
+        if (remain <= 0) {
+            this.releaseShard();
+        }
+    }
+
+    /** 抬手结束，向锁定目标掷出魂火。 */
+    private void releaseShard() {
+        LivingEntity target = this.pendingTarget;
+        this.pendingTarget = null;
+        this.entityData.set(DATA_CAST_TICKS, 0);
+        if (target == null || !target.isAlive()) {
+            return;
+        }
+
         SoulShard shard = new SoulShard(this.level(), this);
         double dx = target.getX() - this.getX();
         double dy = target.getY(0.3333333333333333) - shard.getY();
