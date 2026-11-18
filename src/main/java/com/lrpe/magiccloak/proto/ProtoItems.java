@@ -4,6 +4,7 @@ import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.core.ElementCore;
 import com.lrpe.magiccloak.gear.BrokenHilt;
 import com.lrpe.magiccloak.gear.QuadCondensationSword;
+import com.lrpe.magiccloak.gear.SoulFireArrowItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -82,4 +83,13 @@ public class ProtoItems {
      */
     public static final DeferredItem<Item> SOUL_FLAME =
             ITEMS.registerItem("soul_flame", Item::new, new Item.Properties());
+
+    /**
+     * 游魂箭：游魂之火 + 普通箭合成，命中生物附加「魂火」。
+     *
+     * <p>移速 -30%、生命恢复减半，见 {@link SoulFireArrowItem} 与
+     * {@code com.lrpe.magiccloak.effect.SoulFireEffect}。
+     */
+    public static final DeferredItem<SoulFireArrowItem> SOUL_FIRE_ARROW =
+            ITEMS.registerItem("soul_fire_arrow", SoulFireArrowItem::new, new Item.Properties());
 }

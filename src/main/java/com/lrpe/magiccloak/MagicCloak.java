@@ -1,5 +1,6 @@
 package com.lrpe.magiccloak;
 
+import com.lrpe.magiccloak.effect.ProtoEffects;
 import com.lrpe.magiccloak.forge.registry.ForgeStationBlockEntities;
 import com.lrpe.magiccloak.forge.registry.ForgeStationBlocks;
 import com.lrpe.magiccloak.forge.registry.ForgeStationMenuTypes;
@@ -22,6 +23,8 @@ public class MagicCloak {
         ProtoItems.ITEMS.register(modEventBus);
         ProtoEntities.ENTITY_TYPES.register(modEventBus);
         ProtoCreativeTab.TABS.register(modEventBus);
+        // 状态效果（游魂箭的「魂火」）
+        ProtoEffects.EFFECTS.register(modEventBus);
         // 阶段 3：铸剑工艺站方块/方块实体/菜单
         ForgeStationBlocks.BLOCKS.register(modEventBus);
         ForgeStationBlocks.BLOCK_ITEMS.register(modEventBus);

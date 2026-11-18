@@ -4,6 +4,7 @@ import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.invasion.RealmPortalEntity;
 import com.lrpe.magiccloak.invasion.SoulPortalEntity;
 import com.lrpe.magiccloak.invasion.UndeadPuppet;
+import com.lrpe.magiccloak.gear.SoulFireArrow;
 import com.lrpe.magiccloak.undead.BlackguardTitan;
 import com.lrpe.magiccloak.undead.SoulShard;
 import com.lrpe.magiccloak.undead.WraithArcher;
@@ -74,4 +75,13 @@ public class ProtoEntities {
                             .clientTrackingRange(4)
                             .updateInterval(10)
                             .build("soul_shard"));
+
+    /** 游魂箭：玩家用弓/弩射出的箭矢，命中附加「魂火」。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<SoulFireArrow>> SOUL_FIRE_ARROW =
+            ENTITY_TYPES.register("soul_fire_arrow", () ->
+                    EntityType.Builder.<SoulFireArrow>of(SoulFireArrow::new, MobCategory.MISC)
+                            .sized(0.5F, 0.5F)
+                            .clientTrackingRange(4)
+                            .updateInterval(20)
+                            .build("soul_fire_arrow"));
 }

@@ -8,6 +8,7 @@ import com.lrpe.magiccloak.client.model.SoulShardModel;
 import com.lrpe.magiccloak.client.model.WraithArcherModel;
 import com.lrpe.magiccloak.client.renderer.BlackguardTitanRenderer;
 import com.lrpe.magiccloak.client.renderer.PuppetRenderer;
+import com.lrpe.magiccloak.client.renderer.SoulFireArrowRenderer;
 import com.lrpe.magiccloak.client.renderer.SoulShardRenderer;
 import com.lrpe.magiccloak.client.renderer.WraithArcherRenderer;
 import com.lrpe.magiccloak.invasion.RealmPortalRenderer;
@@ -42,6 +43,7 @@ public class ClientEntityEvents {
         event.registerEntityRenderer(ProtoEntities.WRAITH_ARCHER.get(), WraithArcherRenderer::new);
         event.registerEntityRenderer(ProtoEntities.BLACKGUARD_TITAN.get(), BlackguardTitanRenderer::new);
         event.registerEntityRenderer(ProtoEntities.SOUL_SHARD.get(), SoulShardRenderer::new);
+        event.registerEntityRenderer(ProtoEntities.SOUL_FIRE_ARROW.get(), SoulFireArrowRenderer::new);
         event.registerEntityRenderer(ProtoEntities.SOUL_PORTAL.get(), SoulPortalRenderer::new);
         event.registerEntityRenderer(ProtoEntities.REALM_PORTAL.get(), RealmPortalRenderer::new);
     }

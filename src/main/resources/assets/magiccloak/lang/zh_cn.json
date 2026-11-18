@@ -14,6 +14,7 @@
   "item.magiccloak.broken_hilt": "破碎剑柄",
   "item.magiccloak.quad_condensation_sword": "四凝之剑",
   "item.magiccloak.soul_flame": "游魂之火",
+  "item.magiccloak.soul_fire_arrow": "游魂箭",
   "block.magiccloak.forge_station": "铸剑工艺站",
   "block.magiccloak.sorrow_sand": "悲怨沙",
 
@@ -44,5 +45,7 @@
   "entity.magiccloak.realm_portal": "入侵传送门",
   "entity.magiccloak.wraith_archer": "游魂射手",
   "entity.magiccloak.blackguard_titan": "黑铠殓骸",
-  "entity.magiccloak.soul_shard": "灵魂碎片"
+  "entity.magiccloak.soul_shard": "灵魂碎片",
+
+  "effect.magiccloak.soul_fire": "魂火"
 }

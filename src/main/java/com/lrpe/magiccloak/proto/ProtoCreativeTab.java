@@ -37,6 +37,7 @@ public class ProtoCreativeTab {
                         output.accept(new ItemStack(ProtoItems.BROKEN_HILT.get()));
                         output.accept(new ItemStack(ProtoItems.QUAD_SWORD.get()));
                         output.accept(new ItemStack(ProtoItems.SOUL_FLAME.get()));
+                        output.accept(new ItemStack(ProtoItems.SOUL_FIRE_ARROW.get()));
                         output.accept(new ItemStack(ForgeStationBlocks.FORGE_STATION_ITEM.get()));
                         output.accept(new ItemStack(RealmBlocks.SORROW_SAND_ITEM.get()));
                     })
