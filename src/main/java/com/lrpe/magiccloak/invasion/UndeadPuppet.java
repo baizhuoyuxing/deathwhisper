@@ -12,8 +12,6 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerLevel;
@@ -67,11 +65,8 @@ public class UndeadPuppet extends Zombie {
         this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
 
-        this.targetSelector.addGoal(0, new HurtByTargetGoal(this));
-        // 猎杀附近任意生物，但同阵营（傀儡/游魂射手/黑铠殓骸）一律排除
-        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(
-                this, LivingEntity.class, 10, true, false,
-                target -> !LegionAlliance.isLegionAlly(this, target)));
+        // 与游魂射手、黑铠殓骸绑定同一套攻击目标 AI（猎杀任意活体，排除同军团）
+        LegionGoals.addLegionTargets(this, this.targetSelector);
     }
 
     /**

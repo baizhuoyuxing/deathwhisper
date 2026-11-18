@@ -1,6 +1,7 @@
 package com.lrpe.magiccloak.undead;
 
 import com.lrpe.magiccloak.invasion.LegionAlliance;
+import com.lrpe.magiccloak.invasion.LegionGoals;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -11,8 +12,6 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
@@ -48,11 +47,8 @@ public class WraithArcher extends Monster implements RangedAttackMob {
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
 
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        // 与亡灵傀儡一致：猎杀附近任意生物，但同军团（傀儡/黑铠/自身）一律排除
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
-                this, LivingEntity.class, 10, true, false,
-                target -> !LegionAlliance.isLegionAlly(this, target)));
+        // 与亡灵傀儡、黑铠殓骸绑定同一套攻击目标 AI（猎杀任意活体，排除同军团）
+        LegionGoals.addLegionTargets(this, this.targetSelector);
     }
 
     /** 不攻击同阵营盟友（亡灵傀儡、黑铠殓骸），被误伤也不还手。 */
