@@ -58,19 +58,18 @@ public final class SoulProgressHud {
         }
 
         int screenW = graphics.guiWidth();
-        int barW = 220;
-        int barH = 10;
+        int barW = 150;
+        int barH = 6;
         int x = (screenW - barW) / 2;
-        int y = 32;
+        int y = 26;
 
         // 标题
-        String title = "摄魂进度";
+        String title = "摄魂";
         int titleW = mc.font.width(title);
-        graphics.drawString(mc.font, title, x + (barW - titleW) / 2, y - 11, SOUL_CYAN, true);
+        graphics.drawString(mc.font, title, x + (barW - titleW) / 2, y - 10, SOUL_CYAN, true);
 
         // 外框 + 槽底
-        graphics.fill(x - 2, y - 2, x + barW + 2, y + barH + 2, FRAME_DARK);
-        graphics.fill(x - 1, y - 1, x + barW + 1, y + barH + 1, SOUL_CYAN_DIM);
+        graphics.fill(x - 1, y - 1, x + barW + 1, y + barH + 1, FRAME_DARK);
         graphics.fill(x, y, x + barW, y + barH, TRACK_BG);
 
         // 填充
@@ -78,12 +77,12 @@ public final class SoulProgressHud {
         if (filled > 0) {
             graphics.fill(x, y, x + filled, y + barH, SOUL_CYAN);
             // 顶部一行亮边，让条子有体积感
-            graphics.fill(x, y, x + filled, y + 2, 0xFFFFFFFF);
+            graphics.fill(x, y, x + filled, y + 1, 0xFFFFFFFF);
         }
 
         // 数值
         String count = progress + " / " + threshold;
         int countW = mc.font.width(count);
-        graphics.drawString(mc.font, count, x + (barW - countW) / 2, y + barH + 4, 0xFFCFEFF7, true);
+        graphics.drawString(mc.font, count, x + (barW - countW) / 2, y + barH + 3, 0xFFCFEFF7, true);
     }
 }
