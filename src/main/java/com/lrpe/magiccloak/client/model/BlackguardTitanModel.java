@@ -173,24 +173,35 @@ public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
         this.leftArm.xRot =
                 (-0.2F - 1.5F * Mth.triangleWave(limbSwing, 13.0F)) * limbSwingAmount;
 
-        // 攻击动作：双手高举过顶 → 重砸而下 → 回位，由 attackAnim 0→1 驱动。
+        // 攻击动作：慢举过顶（蓄力）→ 急砸而下（爆发）→ 回位，由 attackAnim 0→1 驱动。
+        // 时长由 BlackguardTitan.getCurrentSwingDuration() 拉长到 20 tick。
         // 手臂 pivot 在肩部 (0,-7,0)，xRot 负值是向后上方抬。
         float swing = entity.attackAnim;
         if (swing > 0.0F && swing < 1.0F) {
             float armRot;
-            if (swing < 0.35F) {
-                armRot = Mth.lerp(swing / 0.35F, 0.0F, -2.55F);       // 抬到头顶
-            } else if (swing < 0.70F) {
-                armRot = Mth.lerp((swing - 0.35F) / 0.35F, -2.55F, 0.70F); // 砸下
+            float lean;
+            if (swing < 0.55F) {
+                // 0 - 0.55：easeOut 慢举，越接近顶点越慢，末尾几乎定住 = 蓄力
+                float t = swing / 0.55F;
+                float e = 1.0F - (1.0F - t) * (1.0F - t);
+                armRot = Mth.lerp(e, 0.0F, -2.62F);
+                lean = -0.10F * e;
+            } else if (swing < 0.72F) {
+                // 0.55 - 0.72：easeIn 急砸，越往后越快
+                float t = (swing - 0.55F) / 0.17F;
+                armRot = Mth.lerp(t * t, -2.62F, 0.72F);
+                lean = Mth.lerp(t, -0.10F, 0.22F);
             } else {
-                armRot = Mth.lerp((swing - 0.70F) / 0.30F, 0.70F, 0.0F);   // 回位
+                // 0.72 - 1：砸完短暂停顿后回位
+                float t = (swing - 0.72F) / 0.28F;
+                armRot = Mth.lerp(t, 0.72F, 0.0F);
+                lean = Mth.lerp(t, 0.22F, 0.0F);
             }
             this.rightArm.xRot = armRot;
             this.leftArm.xRot = armRot;
             this.rightArm.zRot = -0.14F;
             this.leftArm.zRot = 0.14F;
-            // 砸下瞬间上身前倾
-            this.body.xRot = Mth.sin((swing - 0.35F) * 3.1416F) * 0.18F;
+            this.body.xRot = lean;
         }
     }
 }

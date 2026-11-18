@@ -45,6 +45,16 @@ public class BlackguardTitan extends Monster {
         return 6;
     }
 
+    /**
+     * 挥击动作时长：原版 6 tick（0.3 秒）太快，撑不起「举锤蓄力再砸」。
+     * 拉长到 20 tick（1 秒），正好与 {@code MeleeAttackGoal} 默认的 20 tick 冷却对齐，
+     * 模型里的三段动作（慢举 → 急砸 → 回位）才能完整播完。
+     */
+    @Override
+    public int getCurrentSwingDuration() {
+        return 20;
+    }
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
