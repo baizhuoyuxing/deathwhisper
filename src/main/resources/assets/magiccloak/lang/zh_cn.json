@@ -47,5 +47,15 @@
   "entity.magiccloak.blackguard_titan": "黑铠殓骸",
   "entity.magiccloak.soul_shard": "灵魂碎片",
 
-  "effect.magiccloak.soul_fire": "魂火"
+  "effect.magiccloak.soul_fire": "魂火",
+
+  "subtitles.entity.magiccloak.undead_puppet.ambient": "亡灵傀儡：低沉呻吟",
+  "subtitles.entity.magiccloak.undead_puppet.hurt": "亡灵傀儡：受伤",
+  "subtitles.entity.magiccloak.undead_puppet.death": "亡灵傀儡：消逝",
+  "subtitles.entity.magiccloak.wraith_archer.ambient": "游魂射手：空灵呼哨",
+  "subtitles.entity.magiccloak.wraith_archer.hurt": "游魂射手：受伤",
+  "subtitles.entity.magiccloak.wraith_archer.death": "游魂射手：消散",
+  "subtitles.entity.magiccloak.blackguard_titan.ambient": "黑铠殓骸：金属轰鸣",
+  "subtitles.entity.magiccloak.blackguard_titan.hurt": "黑铠殓骸：甲胄开裂",
+  "subtitles.entity.magiccloak.blackguard_titan.death": "黑铠殓骸：崩解"
 }

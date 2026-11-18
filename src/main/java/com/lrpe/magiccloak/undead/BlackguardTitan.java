@@ -2,9 +2,12 @@ package com.lrpe.magiccloak.undead;
 
 import com.lrpe.magiccloak.invasion.LegionAlliance;
 import com.lrpe.magiccloak.invasion.LegionGoals;
+import com.lrpe.magiccloak.proto.ProtoSounds;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -49,6 +52,22 @@ public class BlackguardTitan extends Monster {
     @Override
     protected int getBaseExperienceReward() {
         return 6;
+    }
+
+    /** 专属待机声：厚重金属摩擦与低频轰鸣。 */
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ProtoSounds.TITAN_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ProtoSounds.TITAN_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ProtoSounds.TITAN_DEATH.get();
     }
 
     /**

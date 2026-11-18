@@ -1,7 +1,10 @@
 package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.proto.ProtoEntities;
+import com.lrpe.magiccloak.proto.ProtoSounds;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -60,6 +63,22 @@ public class UndeadPuppet extends Zombie {
     @Override
     protected int getBaseExperienceReward() {
         return 6;
+    }
+
+    /** 专属待机声：腐骸的低沉喘息。 */
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ProtoSounds.PUPPET_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ProtoSounds.PUPPET_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ProtoSounds.PUPPET_DEATH.get();
     }
 
     @Override

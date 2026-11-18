@@ -1,0 +1,65 @@
+{
+  "entity.magiccloak.undead_puppet.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.undead_puppet.ambient",
+    "sounds": [
+      { "name": "magiccloak:mob/undead_puppet/ambient", "volume": 0.9, "pitch": 0.85 }
+    ]
+  },
+  "entity.magiccloak.undead_puppet.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.undead_puppet.hurt",
+    "sounds": [
+      { "name": "magiccloak:mob/undead_puppet/hurt", "volume": 1.0, "pitch": 0.9 }
+    ]
+  },
+  "entity.magiccloak.undead_puppet.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.undead_puppet.death",
+    "sounds": [
+      { "name": "magiccloak:mob/undead_puppet/death", "volume": 1.0, "pitch": 0.85 }
+    ]
+  },
+  "entity.magiccloak.wraith_archer.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.wraith_archer.ambient",
+    "sounds": [
+      { "name": "magiccloak:mob/wraith_archer/ambient", "volume": 0.85, "pitch": 1.0 }
+    ]
+  },
+  "entity.magiccloak.wraith_archer.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.wraith_archer.hurt",
+    "sounds": [
+      { "name": "magiccloak:mob/wraith_archer/hurt", "volume": 0.95, "pitch": 1.05 }
+    ]
+  },
+  "entity.magiccloak.wraith_archer.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.wraith_archer.death",
+    "sounds": [
+      { "name": "magiccloak:mob/wraith_archer/death", "volume": 1.0, "pitch": 1.0 }
+    ]
+  },
+  "entity.magiccloak.blackguard_titan.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.blackguard_titan.ambient",
+    "sounds": [
+      { "name": "magiccloak:mob/blackguard_titan/ambient", "volume": 1.1, "pitch": 0.75 }
+    ]
+  },
+  "entity.magiccloak.blackguard_titan.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.blackguard_titan.hurt",
+    "sounds": [
+      { "name": "magiccloak:mob/blackguard_titan/hurt", "volume": 1.2, "pitch": 0.7 }
+    ]
+  },
+  "entity.magiccloak.blackguard_titan.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.blackguard_titan.death",
+    "sounds": [
+      { "name": "magiccloak:mob/blackguard_titan/death", "volume": 1.2, "pitch": 0.8 }
+    ]
+  }
+}

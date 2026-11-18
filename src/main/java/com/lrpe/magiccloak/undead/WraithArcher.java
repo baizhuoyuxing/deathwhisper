@@ -3,10 +3,12 @@ package com.lrpe.magiccloak.undead;
 import com.lrpe.magiccloak.invasion.LegionAlliance;
 import com.lrpe.magiccloak.invasion.LegionGoals;
 import com.lrpe.magiccloak.proto.ProtoItems;
+import com.lrpe.magiccloak.proto.ProtoSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -61,6 +63,22 @@ public class WraithArcher extends Monster implements RangedAttackMob {
     @Override
     protected int getBaseExperienceReward() {
         return 6;
+    }
+
+    /** 专属待机声：空灵呼哨。 */
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ProtoSounds.ARCHER_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ProtoSounds.ARCHER_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ProtoSounds.ARCHER_DEATH.get();
     }
 
     @Override

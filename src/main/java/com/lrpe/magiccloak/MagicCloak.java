@@ -7,6 +7,7 @@ import com.lrpe.magiccloak.forge.registry.ForgeStationMenuTypes;
 import com.lrpe.magiccloak.proto.ProtoCreativeTab;
 import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.proto.ProtoItems;
+import com.lrpe.magiccloak.proto.ProtoSounds;
 import com.lrpe.magiccloak.realm.RealmBlocks;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -25,6 +26,7 @@ public class MagicCloak {
         ProtoCreativeTab.TABS.register(modEventBus);
         // 状态效果（游魂箭的「魂火」）
         ProtoEffects.EFFECTS.register(modEventBus);
+        ProtoSounds.SOUNDS.register(modEventBus);
         // 阶段 3：铸剑工艺站方块/方块实体/菜单
         ForgeStationBlocks.BLOCKS.register(modEventBus);
         ForgeStationBlocks.BLOCK_ITEMS.register(modEventBus);
