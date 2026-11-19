@@ -15,6 +15,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
  * 摄魂进度 HUD：屏幕顶部居中的青蓝色进度条，展示亡灵傀儡已摄取的魂魄数。
  *
  * <p>只在收集期且进度大于 0 时出现；数值由服务端每秒推送的 {@link SoulProgressPayload} 更新。
+ * 摄魂条填满时保持满格定格，与首领登场大字一起消失，之后不再出现。
  * 画在任何原版 HUD 之上（{@code registerAboveAll}），F3 或隐藏 HUD 时不画。
  */
 @EventBusSubscriber(modid = MagicCloak.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -33,7 +34,29 @@ public final class SoulProgressHud {
     private static int threshold = SoulInvasionState.INVASION_THRESHOLD;
     private static boolean visible = false;
 
+    /**
+     * 是否处于「满条定格」状态。
+     *
+     * <p>摄魂条填满的瞬间服务端会停推可见标记（阶段已进入侵期），但玩家此时还要看两秒的
+     * 首领登场大字；这两秒内把条子锁在满格，与大字一同消失，避免条先消失、字后消失的割裂。
+     */
+    private static boolean holding = false;
+
     private SoulProgressHud() {
+    }
+
+    /** 定格在满格，供首领登场横幅期间显示。 */
+    static void holdBar() {
+        progress = threshold;
+        visible = true;
+        holding = true;
+    }
+
+    /** 解除定格并彻底收起进度条（入侵期不再需要）。 */
+    static void releaseBar() {
+        holding = false;
+        visible = false;
+        progress = 0;
     }
 
     @SubscribeEvent
@@ -49,7 +72,7 @@ public final class SoulProgressHud {
     }
 
     private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker deltaTracker) {
-        if (!visible || progress <= 0) {
+        if (!holding && (!visible || progress <= 0)) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();

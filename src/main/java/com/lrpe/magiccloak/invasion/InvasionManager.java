@@ -2,21 +2,22 @@ package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.proto.DimensionTesterProto;
 import com.lrpe.magiccloak.proto.ProtoEntities;
-import net.minecraft.ChatFormatting;
+import com.lrpe.magiccloak.network.BossBannerPayload;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 系统 B 入侵触发：灵魂进度满后，在主世界生成亡灵潮、开启通往亡灵领域的正式入侵传送门，
- * 并向所有玩家广播入侵开始。
+ * 在亡灵领域放下首领（每个存档仅一次），并向所有玩家播报。
  *
- * <p>亡灵潮混合原版僵尸与模组亡灵傀儡；主传送门为可走入的 {@link RealmPortalEntity}，
- * 同时在亡灵领域 (0,0) 建立配对返回门，落点与门体错开，支持双向正常往返。
+ * <p>播报节奏：填满瞬间全体玩家屏幕中央打出首领大字（2 秒），大字与摄魂条同时消失后，
+ * 才在聊天区公布主世界传送门的坐标；坐标由 {@link InvasionAnnouncer} 延迟执行。
  */
 public class InvasionManager {
 
@@ -26,10 +27,53 @@ public class InvasionManager {
     private static final double MIN_RADIUS = 5.0;
     private static final double MAX_RADIUS = 10.0;
 
+    /** 首领大字的显示时长（20 tick = 1 秒）。 */
+    public static final int BANNER_TICKS = 40;
+
+    /** 首领大字的语言键，文案在 lang 里。 */
+    public static final String BANNER_KEY = "magiccloak.invasion.banner";
+
+    /** 首领在亡灵领域的落点：与入口门 (0,0) 保持一段距离，玩家出关后能看到它站在荒原上。 */
+    public static final int BOSS_ARENA_Z = 32;
+
     public static void trigger(ServerLevel level, BlockPos center) {
         spawnUndeadWave(level, center);
-        buildMainPortal(level, center);
-        broadcastInvasion(level);
+        BlockPos gate = buildMainPortal(level, center);
+
+        MinecraftServer server = level.getServer();
+        SoulInvasionState state = SoulInvasionState.get(server.overworld());
+        if (spawnBossOnce(server, state)) {
+            PacketDistributor.sendToAllPlayers(new BossBannerPayload(BANNER_KEY, BANNER_TICKS));
+        }
+        // 大字与摄魂条消失后再公布门的位置（多留 10 tick 余量，避免文字还没收干净就刷聊天）
+        InvasionAnnouncer.schedule(server, BANNER_TICKS + 10,
+                () -> InvasionAnnouncer.broadcastGate(server, gate));
+    }
+
+    /**
+     * 在亡灵领域生成首领；每个存档只会成功一次。
+     *
+     * @return {@code true} 表示本次真的生成了（用于决定要不要放登场大字）
+     */
+    public static boolean spawnBossOnce(MinecraftServer server, SoulInvasionState state) {
+        if (state.isBossSpawned()) {
+            return false;
+        }
+        ServerLevel realm = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
+        if (realm == null) {
+            return false;
+        }
+        double y = RealmPortalEntity.surfaceY(realm, 0, BOSS_ARENA_Z);
+        Mob boss = ProtoEntities.NECROMANCER.get().spawn(
+                realm,
+                BlockPos.containing(0.5, y, BOSS_ARENA_Z + 0.5),
+                MobSpawnType.EVENT);
+        if (boss == null) {
+            return false;
+        }
+        boss.setPersistenceRequired();
+        state.markBossSpawned();
+        return true;
     }
 
     private static void spawnUndeadWave(ServerLevel level, BlockPos center) {
@@ -72,8 +116,10 @@ public class InvasionManager {
      * 所有落点均用 Heightmap 取真实地表，并与门体错开 LANDING_OFFSET，避免落地即回弹。
      *
      * <p>public 以便开发者命令（/magiccloak portal）在不依赖自然取魂的情况下直接建立配对门。
+     *
+     * @return 主世界门的方块坐标（用于聊天播报）；领域侧不可用时返回 {@code null}
      */
-    public static void buildMainPortal(ServerLevel overworld, BlockPos center) {
+    public static BlockPos buildMainPortal(ServerLevel overworld, BlockPos center) {
         // 主世界门位置（center 东侧 2 格）
         int gx = center.getX() + 2;
         int gz = center.getZ();
@@ -90,12 +136,12 @@ public class InvasionManager {
         boolean exists = overworld.getEntitiesOfClass(RealmPortalEntity.class, checkBox).stream()
                 .anyMatch(portal -> portal.getGateType() == RealmPortalEntity.GATE_OVERWORLD);
         if (exists) {
-            return;
+            return new BlockPos(gx, (int) gy, gz);
         }
 
         ServerLevel realm = overworld.getServer().getLevel(DimensionTesterProto.UNDEAD_REALM);
         if (realm == null) {
-            return;
+            return null;
         }
 
         // 亡灵领域门位置 (0,0)；进入落点 y 取自实际落点列 (0, landShift)
@@ -121,13 +167,6 @@ public class InvasionManager {
                 net.minecraft.world.level.Level.OVERWORLD,
                 gx + 0.5, backY, gz + landZ);
         realm.addFreshEntity(realmGate);
-    }
-
-    private static void broadcastInvasion(ServerLevel level) {
-        Component message = Component.literal("亡语降临：亡灵入侵开始了！")
-                .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
-        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
-            player.displayClientMessage(message, true);
-        }
+        return new BlockPos(gx, (int) gy, gz);
     }
 }

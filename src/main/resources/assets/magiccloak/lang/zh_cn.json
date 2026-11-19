@@ -101,5 +101,14 @@
   "advancements.magiccloak.kill_boss.description": "荒原的执念散了，椅子还温着。",
 
   "advancements.magiccloak.warden_verdict.title": "无人认罪",
-  "advancements.magiccloak.warden_verdict.description": "替它出手的那个，从不在意谁才是怪物。"
+  "advancements.magiccloak.warden_verdict.description": "替它出手的那个，从不在意谁才是怪物。",
+
+  "magiccloak.invasion.banner": "没有人能阻止我！",
+  "magiccloak.invasion.gate": "入侵之门已在 X:%s Y:%s Z:%s 开启",
+
+  "magiccloak.ending.line1": "这只不过是你的一次侥幸",
+  "magiccloak.ending.line2": "我是不会死的",
+  "magiccloak.ending.line3": "你们的法师不会回来，但我会",
+  "magiccloak.ending.line4": "在我回来之前，你不会过上平静的日子",
+  "magiccloak.ending.line5": "我将会带上更厉害的军团，卷土重来......"
 }

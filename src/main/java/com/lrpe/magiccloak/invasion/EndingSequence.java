@@ -1,0 +1,167 @@
+package com.lrpe.magiccloak.invasion;
+
+import com.lrpe.magiccloak.proto.DimensionTesterProto;
+import com.lrpe.magiccloak.proto.ProtoItems;
+import com.lrpe.magiccloak.undead.BlackguardTitan;
+import com.lrpe.magiccloak.undead.WraithArcher;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 结局演出：首领倒下之后，世界从「入侵」过渡到「终结」。
+ *
+ * <ol>
+ *   <li>把入侵状态机推进到 {@link SoulInvasionState.Phase#FINISHED}，此后本模组的亡灵不再生成；</li>
+ *   <li>聊天栏按间隔逐条播报首领留下的台词；</li>
+ *   <li>领域侧的返回门开始放大（{@link RealmPortalEntity#beginCollapse()}），
+ *       放大到极限时把玩家吞回主世界，随后抹掉所有入侵门。</li>
+ * </ol>
+ */
+public final class EndingSequence {
+
+    /** 第一句台词与开始推门之间的间隔。 */
+    private static final int COLLAPSE_START_DELAY = 20;
+    /** 台词之间的间隔（20 tick = 1 秒）。 */
+    private static final int LINE_INTERVAL = 15;
+
+    /** 首领台词的语言键，按顺序逐句播报。 */
+    private static final List<String> LINES = List.of(
+            "magiccloak.ending.line1",
+            "magiccloak.ending.line2",
+            "magiccloak.ending.line3",
+            "magiccloak.ending.line4",
+            "magiccloak.ending.line5");
+
+    /** 荒原整片区域的检索框（世界边界 1000×1000，这里留足余量）。 */
+    private static final AABB REALM_AREA = new AABB(-1000.0, -256.0, -1000.0, 1000.0, 512.0, 1000.0);
+
+    private EndingSequence() {
+    }
+
+    /** 首领阵亡时调用：结束入侵、播台词、启动传送门收束。 */
+    public static void start(ServerLevel anyLevel) {
+        MinecraftServer server = anyLevel.getServer();
+        SoulInvasionState.get(server.overworld()).finish();
+
+        for (int i = 0; i < LINES.size(); i++) {
+            String key = LINES.get(i);
+            InvasionAnnouncer.schedule(server, i * LINE_INTERVAL, () -> broadcastLine(server, key));
+        }
+        InvasionAnnouncer.schedule(server, COLLAPSE_START_DELAY, () -> beginCollapse(server));
+    }
+
+    private static void broadcastLine(MinecraftServer server, String key) {
+        Component line = Component.translatable(key)
+                .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC);
+        server.getPlayerList().broadcastSystemMessage(line, false);
+    }
+
+    /** 让领域侧的返回门开始放大。 */
+    private static void beginCollapse(MinecraftServer server) {
+        ServerLevel realm = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
+        if (realm == null) {
+            return;
+        }
+        boolean any = false;
+        for (RealmPortalEntity portal : realm.getEntitiesOfClass(RealmPortalEntity.class, REALM_AREA)) {
+            if (portal.getGateType() == RealmPortalEntity.GATE_REALM) {
+                portal.beginCollapse();
+                any = true;
+            }
+        }
+        if (!any) {
+            // 没有返回门（例如用刷怪蛋在荒原里试打）：至少把玩家送回去，别把人锁在关掉的维度里
+            fallbackExit(server, realm);
+        }
+    }
+
+    /** 没有返回门时的兜底出口：直接送回主世界出生点附近。 */
+    private static void fallbackExit(MinecraftServer server, ServerLevel realm) {
+        InvasionAnnouncer.schedule(server, RealmPortalEntity.COLLAPSE_TICKS, () -> {
+            ServerLevel overworld = server.overworld();
+            BlockPos spawn = overworld.getSharedSpawnPos();
+            double y = RealmPortalEntity.surfaceY(overworld, spawn.getX(), spawn.getZ());
+            for (ServerPlayer player : realm.getPlayers(ServerPlayer::isAlive)) {
+                teleportOut(player, overworld, spawn.getX() + 0.5, y, spawn.getZ() + 0.5);
+            }
+            clearUndead(realm);
+            discardPortals(server);
+        });
+    }
+
+    /** 传送门吞完玩家之后的收尾：捞回奖励、清场、抹门。 */
+    static void onSwallowed(ServerLevel realmLevel) {
+        rescueSword(realmLevel);
+        clearUndead(realmLevel);
+        discardPortals(realmLevel.getServer());
+    }
+
+    /** 把落在荒原里的诛王剑收进玩家背包，避免剧情传送把唯一奖励留在关掉的维度里。 */
+    private static void rescueSword(ServerLevel realm) {
+        List<ServerPlayer> players = realm.getPlayers(ServerPlayer::isAlive);
+        if (players.isEmpty()) {
+            return;
+        }
+        List<ItemEntity> drops = realm.getEntitiesOfClass(
+                ItemEntity.class, REALM_AREA,
+                item -> item.isAlive() && item.getItem().is(ProtoItems.KING_SLAYER_SWORD.get()));
+        if (drops.isEmpty()) {
+            return;
+        }
+        // 只给一名玩家（就近者），避免多人时每人复制一份
+        ServerPlayer receiver = players.get(0);
+        double best = Double.MAX_VALUE;
+        for (ServerPlayer player : players) {
+            double dist = player.distanceToSqr(drops.get(0).getX(), drops.get(0).getY(), drops.get(0).getZ());
+            if (dist < best) {
+                best = dist;
+                receiver = player;
+            }
+        }
+        for (ItemEntity drop : drops) {
+            receiver.getInventory().placeItemBackInInventory(drop.getItem().copy());
+            drop.discard();
+        }
+    }
+
+    /** 清掉荒原里剩余的本模组亡灵。 */
+    private static void clearUndead(ServerLevel level) {
+        List<Entity> undead = level.getEntitiesOfClass(Entity.class, REALM_AREA,
+                entity -> entity instanceof UndeadPuppet
+                        || entity instanceof WraithArcher
+                        || entity instanceof BlackguardTitan);
+        for (Entity entity : undead) {
+            entity.discard();
+        }
+    }
+
+    /** 抹掉所有维度里的入侵门。 */
+    private static void discardPortals(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            for (RealmPortalEntity portal : level.getEntitiesOfClass(RealmPortalEntity.class, REALM_AREA)) {
+                portal.discard();
+            }
+        }
+    }
+
+    /** 跨维度传出（兜底出口用）。 */
+    private static void teleportOut(ServerPlayer player, ServerLevel target, double x, double y, double z) {
+        player.changeDimension(new DimensionTransition(
+                target,
+                new Vec3(x, y, z),
+                Vec3.ZERO,
+                player.getYRot(),
+                player.getXRot(),
+                DimensionTransition.PLAY_PORTAL_SOUND));
+    }
+}

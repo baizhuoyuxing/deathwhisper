@@ -39,13 +39,16 @@ public class RealmPortalRenderer extends EntityRenderer<RealmPortalEntity> {
     @Override
     public void render(RealmPortalEntity entity, float entityYaw, float partialTick,
                        PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        float angle = (entity.tickCount + partialTick) * 0.12F;
+        // 结局收束时门体逐渐放大、漩涡转得更快
+        float collapse = entity.collapseProgress();
+        float grow = 1.0F + collapse * (RealmPortalEntity.COLLAPSE_MAX_SCALE - 1.0F);
+        float angle = (entity.tickCount + partialTick) * (0.12F + collapse * 0.18F);
 
         // 漩涡层（先画，位于骷髅嘴内部深处）：面向相机、绕中心持续旋转
         poseStack.pushPose();
         poseStack.translate(0.0F, 2.0F, 0.0F);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        poseStack.scale(WIDTH_SCALE, HEIGHT_SCALE, WIDTH_SCALE);
+        poseStack.scale(WIDTH_SCALE * grow, HEIGHT_SCALE * grow, WIDTH_SCALE * grow);
         poseStack.mulPose(new Quaternionf().rotationZ(angle));
         VertexConsumer swirlConsumer =
                 bufferSource.getBuffer(RenderType.entityTranslucentEmissive(SWIRL_TEXTURE));
@@ -57,7 +60,7 @@ public class RealmPortalRenderer extends EntityRenderer<RealmPortalEntity> {
         poseStack.pushPose();
         poseStack.translate(0.0F, 2.0F, 0.0F);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        poseStack.scale(WIDTH_SCALE, HEIGHT_SCALE, WIDTH_SCALE);
+        poseStack.scale(WIDTH_SCALE * grow, HEIGHT_SCALE * grow, WIDTH_SCALE * grow);
         VertexConsumer frameConsumer =
                 bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FRAME_TEXTURE));
         quad(frameConsumer, poseStack.last());

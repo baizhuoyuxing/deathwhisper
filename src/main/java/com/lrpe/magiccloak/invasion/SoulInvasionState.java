@@ -39,6 +39,9 @@ public class SoulInvasionState extends SavedData {
     /** 上一次结算日常增量的世界天数；-1 表示尚未初始化（首次进入时不补发历史）。 */
     private long lastAccruedDay = -1L;
 
+    /** 首领是否已经在本存档生成过；每个世界只会生成一次。 */
+    private boolean bossSpawned = false;
+
     public static SoulInvasionState create() {
         return new SoulInvasionState();
     }
@@ -48,6 +51,7 @@ public class SoulInvasionState extends SavedData {
         state.soulProgress = tag.getInt("soul_progress");
         state.phase = Phase.valueOf(tag.getString("phase"));
         state.lastAccruedDay = tag.contains("last_accrued_day") ? tag.getLong("last_accrued_day") : -1L;
+        state.bossSpawned = tag.getBoolean("boss_spawned");
         return state;
     }
 
@@ -115,6 +119,19 @@ public class SoulInvasionState extends SavedData {
         setDirty();
     }
 
+    /** 首领是否已经生成过（每个存档只允许一次）。 */
+    public boolean isBossSpawned() {
+        return bossSpawned;
+    }
+
+    /** 标记首领已生成，写入存档；重复调用无副作用。 */
+    public void markBossSpawned() {
+        if (!bossSpawned) {
+            bossSpawned = true;
+            setDirty();
+        }
+    }
+
     /**
      * 结算「每过一个游戏日被动 +{@link #DAILY_ACCRUAL} 灵魂」。
      *
@@ -122,23 +139,27 @@ public class SoulInvasionState extends SavedData {
      * 掉帧、服务器卡顿或长时间离线导致一次跨越多天时，按天数差额一次性补齐。
      * 首次调用只记录基准天数、不补发历史；时间被调回（天数倒退）时不做任何事。
      * 只在收集期增加进度，且达到阈值会触发入侵。
+     *
+     * @return {@code true} 表示本次结算让状态刚从收集期跨进入侵期（调用方据此触发出生流程）
      */
-    public void accrueDailySouls(long currentDay) {
+    public boolean accrueDailySouls(long currentDay) {
         if (lastAccruedDay < 0L) {
             lastAccruedDay = currentDay;
             setDirty();
-            return;
+            return false;
         }
         if (currentDay <= lastAccruedDay) {
-            return;
+            return false;
         }
         long days = currentDay - lastAccruedDay;
         lastAccruedDay = currentDay;
+        boolean crossed = false;
         if (phase == Phase.COLLECTING) {
             long add = days * (long) DAILY_ACCRUAL;
-            addSoul((int) Math.min(Integer.MAX_VALUE, add));
+            crossed = addSoul((int) Math.min(Integer.MAX_VALUE, add));
         }
         setDirty();
+        return crossed;
     }
 
     /** 当前记录的日常结算基准天数，供调试输出。 */
@@ -188,6 +209,7 @@ public class SoulInvasionState extends SavedData {
         tag.putInt("soul_progress", soulProgress);
         tag.putString("phase", phase.name());
         tag.putLong("last_accrued_day", lastAccruedDay);
+        tag.putBoolean("boss_spawned", bossSpawned);
         return tag;
     }
 }

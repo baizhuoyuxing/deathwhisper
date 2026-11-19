@@ -1,5 +1,6 @@
 package com.lrpe.magiccloak.undead;
 
+import com.lrpe.magiccloak.invasion.EndingSequence;
 import com.lrpe.magiccloak.invasion.UndeadPuppet;
 import com.lrpe.magiccloak.proto.ProtoItems;
 import com.lrpe.magiccloak.proto.ProtoSounds;
@@ -358,6 +359,10 @@ public class Necromancer extends Monster {
         this.clearMinions();
         // 结局奖励：诛王剑（必掉，不随机）
         this.spawnAtLocation(new ItemStack(ProtoItems.KING_SLAYER_SWORD.get()));
+        // 首领倒下 → 入侵结束、台词逐句播报、传送门开始收束
+        if (this.level() instanceof ServerLevel serverLevel) {
+            EndingSequence.start(serverLevel);
+        }
         super.die(source);
     }
 
