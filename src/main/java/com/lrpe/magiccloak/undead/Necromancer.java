@@ -328,7 +328,7 @@ public class Necromancer extends Monster {
 
     /** 阶段切换时的表现：硬直、音效与冲击波（视觉层由粒子/渲染补充）。 */
     protected void onStageChange() {
-        this.playSound(SoundEvents.WITHER_SPAWN, 1.0F, 0.6F + this.stage.ordinal() * 0.15F);
+        this.playSound(ProtoSounds.NECRO_PHASE.get(), 1.6F, 0.85F + this.stage.ordinal() * 0.1F);
         this.getNavigation().stop();
     }
 

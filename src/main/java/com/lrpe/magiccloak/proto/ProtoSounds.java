@@ -39,6 +39,14 @@ public final class ProtoSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_HURT = register("entity.magiccloak.necromancer.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_DEATH = register("entity.magiccloak.necromancer.death");
 
+    /** 亡灵法师技能音：暗影弹 / 灵魂漩涡 / 死亡凝视 / 召唤 / 相位闪现 / 阶段推进。 */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_BOLT = register("entity.magiccloak.necromancer.bolt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_VORTEX = register("entity.magiccloak.necromancer.vortex");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_GAZE = register("entity.magiccloak.necromancer.gaze");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_SUMMON = register("entity.magiccloak.necromancer.summon");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_BLINK = register("entity.magiccloak.necromancer.blink");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_PHASE = register("entity.magiccloak.necromancer.phase");
+
     private ProtoSounds() {
     }
 

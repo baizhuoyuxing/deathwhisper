@@ -66,6 +66,12 @@
   "subtitles.entity.magiccloak.necromancer.ambient": "亡灵法师：低语诵咒",
   "subtitles.entity.magiccloak.necromancer.hurt": "亡灵法师：骨裂气声",
   "subtitles.entity.magiccloak.necromancer.death": "亡灵法师：崩解长嘶",
+  "subtitles.entity.magiccloak.necromancer.bolt": "亡灵法师：虚空撕裂",
+  "subtitles.entity.magiccloak.necromancer.vortex": "亡灵法师：魂潮轰鸣",
+  "subtitles.entity.magiccloak.necromancer.gaze": "亡灵法师：凝视蓄势",
+  "subtitles.entity.magiccloak.necromancer.summon": "亡灵法师：军团应答",
+  "subtitles.entity.magiccloak.necromancer.blink": "亡灵法师：虚空折跃",
+  "subtitles.entity.magiccloak.necromancer.phase": "亡灵法师：骨冠震鸣",
 
   "advancements.magiccloak.root.title": "不该翻的书",
   "advancements.magiccloak.root.description": "书页一开，荒原就知道有人来了。",
