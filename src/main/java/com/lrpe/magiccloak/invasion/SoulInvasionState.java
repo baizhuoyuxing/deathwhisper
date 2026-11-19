@@ -42,6 +42,9 @@ public class SoulInvasionState extends SavedData {
     /** 首领是否已经在本存档生成过；每个世界只会生成一次。 */
     private boolean bossSpawned = false;
 
+    /** 王座厅是否已经在亡灵领域落成；结构只摆一次，避免每次触发都重铺几千个方块。 */
+    private boolean arenaBuilt = false;
+
     public static SoulInvasionState create() {
         return new SoulInvasionState();
     }
@@ -52,6 +55,7 @@ public class SoulInvasionState extends SavedData {
         state.phase = Phase.valueOf(tag.getString("phase"));
         state.lastAccruedDay = tag.contains("last_accrued_day") ? tag.getLong("last_accrued_day") : -1L;
         state.bossSpawned = tag.getBoolean("boss_spawned");
+        state.arenaBuilt = tag.getBoolean("arena_built");
         return state;
     }
 
@@ -81,6 +85,23 @@ public class SoulInvasionState extends SavedData {
 
     public boolean isFinished() {
         return phase == Phase.FINISHED;
+    }
+
+    /** 王座厅是否已经落成。 */
+    public boolean isArenaBuilt() {
+        return arenaBuilt;
+    }
+
+    /** 标记王座厅已建好，之后不再重复摆放。 */
+    public void markArenaBuilt() {
+        arenaBuilt = true;
+        setDirty();
+    }
+
+    /** 开发用：把「已建好」标记清掉，下次触发生成入口时会重铺一遍。 */
+    public void debugResetArena() {
+        arenaBuilt = false;
+        setDirty();
     }
 
     /**
@@ -210,6 +231,7 @@ public class SoulInvasionState extends SavedData {
         tag.putString("phase", phase.name());
         tag.putLong("last_accrued_day", lastAccruedDay);
         tag.putBoolean("boss_spawned", bossSpawned);
+        tag.putBoolean("arena_built", arenaBuilt);
         return tag;
     }
 }

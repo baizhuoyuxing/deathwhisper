@@ -33,15 +33,22 @@ public class InvasionManager {
     /** 首领大字的语言键，文案在 lang 里。 */
     public static final String BANNER_KEY = "magiccloak.invasion.banner";
 
-    /** 首领在亡灵领域的落点：与入口门 (0,0) 保持一段距离，玩家出关后能看到它站在荒原上。 */
-    public static final int BOSS_ARENA_Z = 32;
+    /** 首领在亡灵领域的落点：王座厅台前（结构 local z=52），玩家进厅正面仰视王座。 */
+    public static final int BOSS_ARENA_Z = 52;
 
     public static void trigger(ServerLevel level, BlockPos center) {
+        MinecraftServer server = level.getServer();
+        SoulInvasionState state = SoulInvasionState.get(server.overworld());
+
+        // 先把王座厅落成，再建门：门的落点 y 取 Heightmap，台基抬起来之前算出来的 y 会把人埋进沙子里
+        ServerLevel realm = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
+        if (realm != null) {
+            ArenaBuilder.ensureBuilt(realm, state);
+        }
+
         spawnUndeadWave(level, center);
         BlockPos gate = buildMainPortal(level, center);
 
-        MinecraftServer server = level.getServer();
-        SoulInvasionState state = SoulInvasionState.get(server.overworld());
         if (spawnBossOnce(server, state)) {
             PacketDistributor.sendToAllPlayers(new BossBannerPayload(BANNER_KEY, BANNER_TICKS));
         }
@@ -63,6 +70,8 @@ public class InvasionManager {
         if (realm == null) {
             return false;
         }
+        // 先摆王座厅：首领要站在台前，台面没铺好之前不能生成
+        ArenaBuilder.ensureBuilt(realm, state);
         double y = RealmPortalEntity.surfaceY(realm, 0, BOSS_ARENA_Z);
         Mob boss = ProtoEntities.NECROMANCER.get().spawn(
                 realm,

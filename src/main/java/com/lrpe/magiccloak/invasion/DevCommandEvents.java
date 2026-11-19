@@ -1,10 +1,14 @@
 package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.MagicCloak;
+import com.lrpe.magiccloak.proto.DimensionTesterProto;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -16,7 +20,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <ul>
  *   <li>{@code /magiccloak portal}：直接进入入侵期并在玩家当前位置建立主世界↔亡灵领域配对传送门，
  *       用于跳过漫长的自然取魂过程（自然触发需 6000 次取魂），验证传送门双向往返。</li>
+ *   <li>{@code /magiccloak reset}：把状态机拉回收集期、进度清零。</li>
  *   <li>{@code /magiccloak soul <n>}：把摄魂进度直接设成 n（必须低于阈值），用于验证 HUD 进度条。</li>
+ *   <li>{@code /magiccloak arena}：强制重建亡灵领域里的王座厅（老存档里已经生成过首领时靠它补建）。</li>
  * </ul>
  */
 @EventBusSubscriber(modid = MagicCloak.MODID)
@@ -24,48 +30,71 @@ public class DevCommandEvents {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(
-                Commands.literal("magiccloak")
-                        .then(Commands.literal("portal")
-                                .requires(source -> source.hasPermission(2))
-                                .executes(context -> {
-                                    ServerPlayer player = context.getSource().getPlayerOrException();
-                                    ServerLevel overworld = context.getSource().getServer().overworld();
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("magiccloak");
 
-                                    SoulInvasionState state = SoulInvasionState.get(overworld);
-                                    state.forceInvasion();
-                                    InvasionManager.buildMainPortal(overworld, player.blockPosition());
+        root.then(Commands.literal("portal")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    ServerLevel overworld = context.getSource().getServer().overworld();
 
-                                    context.getSource().sendSuccess(
-                                            () -> Component.literal("入侵传送门已建立，主世界门在你东侧 2 格"),
-                                            true);
-                                    return Command.SINGLE_SUCCESS;
-                                }))
-                        .then(Commands.literal("reset")
-                                .requires(source -> source.hasPermission(2))
-                                .executes(context -> {
-                                    SoulInvasionState.get(context.getSource().getServer().overworld()).debugReset();
-                                    context.getSource().sendSuccess(
-                                            () -> Component.literal("状态机已回到收集期，摄魂进度清零"),
-                                            true);
-                                    return Command.SINGLE_SUCCESS;
-                                }))
-                        .then(Commands.literal("soul")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("amount",
-                                                IntegerArgumentType.integer(0, SoulInvasionState.INVASION_THRESHOLD - 1))
-                                        .executes(context -> {
-                                            int amount = IntegerArgumentType.getInteger(context, "amount");
-                                            SoulInvasionState state = SoulInvasionState.get(
-                                                    context.getSource().getServer().overworld());
-                                            state.debugSetProgress(amount);
+                    SoulInvasionState state = SoulInvasionState.get(overworld);
+                    state.forceInvasion();
+                    InvasionManager.buildMainPortal(overworld, player.blockPosition());
 
-                                            final int shown = amount;
-                                            context.getSource().sendSuccess(
-                                                    () -> Component.literal("摄魂进度设为 " + shown + " / "
-                                                            + SoulInvasionState.INVASION_THRESHOLD),
-                                                    true);
-                                            return Command.SINGLE_SUCCESS;
-                                        }))));
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("入侵传送门已建立，主世界门在你东侧 2 格"),
+                            true);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
+        root.then(Commands.literal("reset")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    SoulInvasionState.get(context.getSource().getServer().overworld()).debugReset();
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("状态机已回到收集期，摄魂进度清零"),
+                            true);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
+        root.then(Commands.literal("soul")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.argument("amount",
+                                IntegerArgumentType.integer(0, SoulInvasionState.INVASION_THRESHOLD - 1))
+                        .executes(context -> {
+                            int amount = IntegerArgumentType.getInteger(context, "amount");
+                            SoulInvasionState state = SoulInvasionState.get(
+                                    context.getSource().getServer().overworld());
+                            state.debugSetProgress(amount);
+
+                            final int shown = amount;
+                            context.getSource().sendSuccess(
+                                    () -> Component.literal("摄魂进度设为 " + shown + " / "
+                                            + SoulInvasionState.INVASION_THRESHOLD),
+                                    true);
+                            return Command.SINGLE_SUCCESS;
+                        })));
+
+        root.then(Commands.literal("arena")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    MinecraftServer server = context.getSource().getServer();
+                    ServerLevel realm = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
+                    if (realm == null) {
+                        context.getSource().sendFailure(Component.literal("亡灵领域未加载"));
+                        return 0;
+                    }
+                    SoulInvasionState state = SoulInvasionState.get(server.overworld());
+                    boolean built = ArenaBuilder.rebuild(realm, state);
+                    context.getSource().sendSuccess(
+                            () -> Component.literal(built
+                                    ? "王座厅已重建：x −30…30 / z 0…64"
+                                    : "王座厅重建失败（结构文件缺失）"),
+                            true);
+                    return built ? Command.SINGLE_SUCCESS : 0;
+                }));
+
+        event.getDispatcher().register(root);
     }
 }

@@ -1,6 +1,7 @@
 package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.proto.DimensionTesterProto;
+import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.proto.ProtoItems;
 import com.lrpe.magiccloak.undead.BlackguardTitan;
 import com.lrpe.magiccloak.undead.WraithArcher;
@@ -66,22 +67,34 @@ public final class EndingSequence {
         server.getPlayerList().broadcastSystemMessage(line, false);
     }
 
-    /** 让领域侧的返回门开始放大。 */
+    /** 让领域侧的返回门挪到台前 (0,44) 并开始放大。 */
     private static void beginCollapse(MinecraftServer server) {
         ServerLevel realm = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
         if (realm == null) {
             return;
         }
-        boolean any = false;
-        for (RealmPortalEntity portal : realm.getEntitiesOfClass(RealmPortalEntity.class, REALM_AREA)) {
-            if (portal.getGateType() == RealmPortalEntity.GATE_REALM) {
-                portal.beginCollapse();
-                any = true;
-            }
+        double gateY = RealmPortalEntity.surfaceY(realm, 0, ArenaBuilder.COLLAPSE_Z);
+        List<RealmPortalEntity> gates = realm.getEntitiesOfClass(RealmPortalEntity.class, REALM_AREA,
+                portal -> portal.getGateType() == RealmPortalEntity.GATE_REALM);
+
+        if (gates.isEmpty()) {
+            // 没有返回门（例如用刷怪蛋在荒原里试打）：直接在台前造一道，演出照常走完
+            ServerLevel overworld = server.overworld();
+            BlockPos spawn = overworld.getSharedSpawnPos();
+            double backY = RealmPortalEntity.surfaceY(overworld, spawn.getX(), spawn.getZ());
+            RealmPortalEntity gate = new RealmPortalEntity(ProtoEntities.REALM_PORTAL.get(), realm,
+                    0.5, gateY, ArenaBuilder.COLLAPSE_Z + 0.5);
+            gate.configure(RealmPortalEntity.GATE_REALM,
+                    net.minecraft.world.level.Level.OVERWORLD,
+                    spawn.getX() + 0.5, backY, spawn.getZ() + 0.5);
+            realm.addFreshEntity(gate);
+            gate.beginCollapse();
+            return;
         }
-        if (!any) {
-            // 没有返回门（例如用刷怪蛋在荒原里试打）：至少把玩家送回去，别把人锁在关掉的维度里
-            fallbackExit(server, realm);
+        // 原本领域门在入口 (0,0)，距离王座 56 格超出吸取半径；先挪到台前再收束
+        for (RealmPortalEntity gate : gates) {
+            gate.moveTo(0.5, gateY, ArenaBuilder.COLLAPSE_Z + 0.5);
+            gate.beginCollapse();
         }
     }
 
