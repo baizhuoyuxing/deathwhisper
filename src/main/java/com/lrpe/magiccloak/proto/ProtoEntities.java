@@ -68,12 +68,12 @@ public class ProtoEntities {
                             .eyeHeight(2.4F)
                             .build("blackguard_titan"));
 
-    /** 最终 Boss「亡灵法师」：三阶段施法型首领，0.9×2.6。 */
+    /** 最终 Boss「亡灵法师」：三阶段施法型首领，1.0×3.6（模型 58 unit ≈ 3.6 格）。 */
     public static final DeferredHolder<EntityType<?>, EntityType<Necromancer>> NECROMANCER =
             ENTITY_TYPES.register("necromancer", () ->
                     EntityType.Builder.<Necromancer>of(Necromancer::new, MobCategory.MONSTER)
-                            .sized(0.9F, 2.6F)
-                            .eyeHeight(2.4F)
+                            .sized(1.0F, 3.6F)
+                            .eyeHeight(3.3F)
                             .clientTrackingRange(10)
                             .build("necromancer"));
 

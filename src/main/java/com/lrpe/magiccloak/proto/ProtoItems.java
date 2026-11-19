@@ -3,6 +3,7 @@ package com.lrpe.magiccloak.proto;
 import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.core.ElementCore;
 import com.lrpe.magiccloak.gear.BrokenHilt;
+import com.lrpe.magiccloak.gear.KingSlayerSword;
 import com.lrpe.magiccloak.gear.QuadCondensationSword;
 import com.lrpe.magiccloak.gear.SoulFireArrowItem;
 import net.minecraft.world.item.Item;
@@ -31,10 +32,10 @@ public class ProtoItems {
     public static final DeferredItem<SlayerSwordProto> SLAYER_SWORD =
             ITEMS.registerItem("slayer_sword_proto", SlayerSwordProto::new, new Item.Properties());
 
-    /** 风险4 验证：免疫 Boss 的刷怪蛋，用于游戏内生成测试实体。 */
-    public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> IMMUNE_BOSS_EGG =
-            ITEMS.register("immune_boss_egg_proto", () -> new net.minecraft.world.item.SpawnEggItem(
-                    ProtoEntities.IMMUNE_BOSS.get(), 0x355E3B, 0x8FBF8F, new Item.Properties()));
+    /** 亡灵法师（最终 Boss）刷怪蛋：深紫底色 + 胸口青核高光。 */
+    public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> NECROMANCER_EGG =
+            ITEMS.register("necromancer_egg", () -> new net.minecraft.world.item.SpawnEggItem(
+                    ProtoEntities.NECROMANCER.get(), 0x3A2B52, 0x35D8C0, new Item.Properties()));
 
     /** 阶段 2 系统 B：亡灵傀儡的刷怪蛋，暗紫底 + 冷白高光。 */
     public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> UNDEAD_PUPPET_EGG =
@@ -74,6 +75,10 @@ public class ProtoItems {
     /** 阶段 3 系统 C：四凝之剑（终极武器，铸剑工艺站铸造）。 */
     public static final DeferredItem<QuadCondensationSword> QUAD_SWORD =
             ITEMS.registerItem("quad_condensation_sword", QuadCondensationSword::new, new Item.Properties());
+
+    /** 阶段 6 结局：诛王剑，斩杀亡灵法师后从其身上掉落。 */
+    public static final DeferredItem<KingSlayerSword> KING_SLAYER_SWORD =
+            ITEMS.registerItem("king_slayer_sword", KingSlayerSword::new, new Item.Properties());
 
     /**
      * 游魂射手的掉落物：游魂之火。

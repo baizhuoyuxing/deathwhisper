@@ -26,7 +26,7 @@ public class ProtoCreativeTab {
                         output.accept(new ItemStack(ProtoItems.DATA_TESTER.get()));
                         output.accept(new ItemStack(ProtoItems.DIMENSION_TESTER.get()));
                         output.accept(new ItemStack(ProtoItems.SLAYER_SWORD.get()));
-                        output.accept(new ItemStack(ProtoItems.IMMUNE_BOSS_EGG.get()));
+                        output.accept(new ItemStack(ProtoItems.NECROMANCER_EGG.get()));
                         output.accept(new ItemStack(ProtoItems.UNDEAD_PUPPET_EGG.get()));
                         output.accept(new ItemStack(ProtoItems.WRAITH_ARCHER_EGG.get()));
                         output.accept(new ItemStack(ProtoItems.BLACKGUARD_TITAN_EGG.get()));
@@ -36,6 +36,7 @@ public class ProtoCreativeTab {
                         output.accept(new ItemStack(ProtoItems.MOUNTAIN_CORE.get()));
                         output.accept(new ItemStack(ProtoItems.BROKEN_HILT.get()));
                         output.accept(new ItemStack(ProtoItems.QUAD_SWORD.get()));
+                        output.accept(new ItemStack(ProtoItems.KING_SLAYER_SWORD.get()));
                         output.accept(new ItemStack(ProtoItems.SOUL_FLAME.get()));
                         output.accept(new ItemStack(ProtoItems.SOUL_FIRE_ARROW.get()));
                         output.accept(new ItemStack(ForgeStationBlocks.FORGE_STATION_ITEM.get()));

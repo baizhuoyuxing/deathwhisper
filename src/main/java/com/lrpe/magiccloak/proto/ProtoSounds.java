@@ -34,6 +34,11 @@ public final class ProtoSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TITAN_HURT = register("entity.magiccloak.blackguard_titan.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> TITAN_DEATH = register("entity.magiccloak.blackguard_titan.death");
 
+    /** 亡灵法师（最终 Boss）：低语诵咒、受创闷响、崩解长嘶。 */
+    public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_AMBIENT = register("entity.magiccloak.necromancer.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_HURT = register("entity.magiccloak.necromancer.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> NECRO_DEATH = register("entity.magiccloak.necromancer.death");
+
     private ProtoSounds() {
     }
 

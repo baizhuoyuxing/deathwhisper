@@ -3,7 +3,7 @@
   "item.magiccloak.data_tester_proto": "数据测试器",
   "item.magiccloak.dimension_tester_proto": "维度测试器",
   "item.magiccloak.slayer_sword_proto": "诛王剑（原型）",
-  "item.magiccloak.immune_boss_egg_proto": "免疫Boss刷怪蛋",
+  "item.magiccloak.necromancer_egg": "亡灵法师刷怪蛋",
   "item.magiccloak.undead_puppet_egg": "亡灵傀儡刷怪蛋",
   "item.magiccloak.wraith_archer_egg": "游魂射手刷怪蛋",
   "item.magiccloak.blackguard_titan_egg": "黑铠殓骸刷怪蛋",
@@ -39,6 +39,9 @@
   "item.magiccloak.quad_condensation_sword.story.2": "风疾、林韧、火烈、山坚，尽数汇于一刃。",
   "item.magiccloak.quad_condensation_sword.story.3": "唯有它，能斩断笼罩世间的亡灵之灾。",
 
+  "item.magiccloak.king_slayer_sword": "诛王剑",
+  "item.magiccloak.king_slayer_sword.lore": "未来你将会觐见它的真正主人",
+
   "entity.magiccloak.immune_boss_proto": "免疫Boss（测试）",
   "entity.magiccloak.undead_puppet": "亡灵傀儡",
   "entity.magiccloak.soul_portal": "灵魂传送门",
@@ -58,5 +61,45 @@
   "subtitles.entity.magiccloak.wraith_archer.death": "游魂射手：消散",
   "subtitles.entity.magiccloak.blackguard_titan.ambient": "黑铠殓骸：金属轰鸣",
   "subtitles.entity.magiccloak.blackguard_titan.hurt": "黑铠殓骸：甲胄开裂",
-  "subtitles.entity.magiccloak.blackguard_titan.death": "黑铠殓骸：崩解"
+  "subtitles.entity.magiccloak.blackguard_titan.death": "黑铠殓骸：崩解",
+
+  "subtitles.entity.magiccloak.necromancer.ambient": "亡灵法师：低语诵咒",
+  "subtitles.entity.magiccloak.necromancer.hurt": "亡灵法师：骨裂气声",
+  "subtitles.entity.magiccloak.necromancer.death": "亡灵法师：崩解长嘶",
+
+  "advancements.magiccloak.root.title": "不该翻的书",
+  "advancements.magiccloak.root.description": "书页一开，荒原就知道有人来了。",
+
+  "advancements.magiccloak.first_puppet.title": "它也曾有名字",
+  "advancements.magiccloak.first_puppet.description": "缝线断了，掉出来的是一块旧布。",
+
+  "advancements.magiccloak.first_wraith.title": "借来的魂",
+  "advancements.magiccloak.first_wraith.description": "它们射出的每一箭，烧的都是别人的灵魂。",
+
+  "advancements.magiccloak.first_blackguard.title": "铁也会疼",
+  "advancements.magiccloak.first_blackguard.description": "铠甲下面，只剩一副咔哒作响的空壳。",
+
+  "advancements.magiccloak.four_cores.title": "四遗",
+  "advancements.magiccloak.four_cores.description": "风、林、火、山，四份遗志回到同一个人手里。",
+
+  "advancements.magiccloak.core_wind.title": "风的遗言",
+  "advancements.magiccloak.core_wind.description": "它不记得自己吹过谁。",
+  "advancements.magiccloak.core_forest.title": "林的旧梦",
+  "advancements.magiccloak.core_forest.description": "树根底下，还有人在等春天。",
+  "advancements.magiccloak.core_fire.title": "火的余温",
+  "advancements.magiccloak.core_fire.description": "烧完了，灰还是烫的。",
+  "advancements.magiccloak.core_mountain.title": "山的沉默",
+  "advancements.magiccloak.core_mountain.description": "它从不喊疼，所以没人听见。",
+
+  "advancements.magiccloak.craft_sword.title": "四志归刃",
+  "advancements.magiccloak.craft_sword.description": "四句遗言，收进同一条锋口。",
+
+  "advancements.magiccloak.enter_realm.title": "无人的国",
+  "advancements.magiccloak.enter_realm.description": "这里没有活人的气息，只有沙记得脚步。",
+
+  "advancements.magiccloak.kill_boss.title": "王座空了",
+  "advancements.magiccloak.kill_boss.description": "荒原的执念散了，椅子还温着。",
+
+  "advancements.magiccloak.warden_verdict.title": "无人认罪",
+  "advancements.magiccloak.warden_verdict.description": "替它出手的那个，从不在意谁才是怪物。"
 }

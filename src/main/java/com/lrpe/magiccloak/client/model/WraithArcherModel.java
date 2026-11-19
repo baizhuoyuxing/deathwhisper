@@ -12,23 +12,28 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
 /**
- * 游魂射手的独立模型：标准人形骨架 + 大兜帽与破烂长袍。
+ * 游魂射手模型：按用户在 Blockbench 制作并导出的 {@code 射手.bbmodel / 射手.jem}
+ * 1:1 转换而来（OptiFine 实体格式，64x64 box UV，标准人型尺寸）。
  *
- * <p>手动构建 mesh，放大的兜帽罩住头部（正面留黑色面腔），腰部以下展开为
- * 前后不等长、侧面开衩的长袍，底部加不规则垂片，形成披布亡灵的剪影。
- *
- * <p>几何尺寸为标准模型的 2 倍、贴图 128x128（高清纹理），渲染时通过
- * {@code scale=0.5} 保持原体型。
+ * <p>转换规则（invertAxis "xy"）：
+ * 翻转坐标 x_f=-x-w, y_f=24-y-h, z_f=z；PartPose=(tx, 24+ty, tz)；
+ * addBox=(x_f-offsetX, y_f-offsetY, z_f)。各部件使用独立 texOffs，
+ * 该模型 jem 未声明 mirrorTexture，因此不做镜像。
  */
 public class WraithArcherModel extends HumanoidModel<WraithArcher> {
 
     /**
      * 由渲染器每帧写入的「插值后」剩余蓄力 tick。
-     *
-     * <p>{@code setupAnim} 拿不到 partialTick，直接用同步过来的整数 tick 只有 20Hz，
-     * 抬手会一顿一顿。渲染器插值后写进这里，模型只读它。
      */
     public float castTicks = 0.0F;
+
+    /**
+     * 平滑后的抬手幅度 0..1。
+     *
+     * <p>直接拿 20Hz 的剩余 tick 算角度会一帧一跳；蓄力结束瞬间剩余归零又会让
+     * 手臂从头顶硬切回站立姿势。这里每帧向目标幅度靠拢，起手和落手都是连续过渡。
+     */
+    private float castRise = 0.0F;
 
     public WraithArcherModel(ModelPart root) {
         super(root);
@@ -36,115 +41,115 @@ public class WraithArcherModel extends HumanoidModel<WraithArcher> {
 
     /**
      * 抬手蓄力：仿唤魔者施法，双臂高举至头顶、略向外张开、头轻微后仰。
-     * 只覆盖蓄力这一段，未蓄力时完全沿用 {@link HumanoidModel} 的走路／挥手。
+     * 未蓄力时完全沿用 {@link HumanoidModel} 的走路／挥手。
      */
     @Override
     public void setupAnim(WraithArcher entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
-        float cast = this.castTicks;
-        if (cast <= 0.0F) {
-            return;
+        float remain = this.castTicks;
+        float target = 0.0F;
+        if (remain > 0.0F) {
+            float progress = 1.0F - remain / (float) WraithArcher.CAST_DURATION;
+            target = Mth.clamp(progress / 0.6F, 0.0F, 1.0F);
         }
-        // 0 → 1 的蓄力进度；前 60% 抬满，之后保持高举直到出手
-        float progress = 1.0F - cast / (float) WraithArcher.CAST_DURATION;
-        float rise = Mth.clamp(progress / 0.6F, 0.0F, 1.0F);
 
-        this.rightArm.xRot = -2.55F * rise;
-        this.leftArm.xRot = -2.55F * rise;
+        // 每帧向目标幅度靠拢，约 4~8 帧完成过渡，起手和落手都不会出现跳变
+        this.castRise += (target - this.castRise) * 0.22F;
+        if (this.castRise < 0.002F) {
+            this.castRise = 0.0F;
+        } else if (this.castRise > 0.998F) {
+            this.castRise = 1.0F;
+        }
+
+        float rise = this.castRise;
+
+        // 手臂的 yRot/zRot 不会被 HumanoidModel 复位，每帧都按当前幅度显式写入，
+        // 避免蓄力结束后残留一个歪着的肩膀
         this.rightArm.zRot = -0.32F * rise;
         this.leftArm.zRot = 0.32F * rise;
         this.rightArm.yRot = -0.18F * rise;
         this.leftArm.yRot = 0.18F * rise;
 
-        this.head.xRot = -0.30F * rise;
-        // 上身随抬手微微后仰
-        this.body.xRot = -0.12F * rise;
+        if (rise <= 0.0F) {
+            return;
+        }
+
+        // 从当前（走路/挥手）姿势插值到抬手姿势，而不是直接覆盖
+        this.rightArm.xRot = Mth.lerp(rise, this.rightArm.xRot, -2.55F);
+        this.leftArm.xRot = Mth.lerp(rise, this.leftArm.xRot, -2.55F);
+
+        this.head.xRot += -0.30F * rise;
+        this.body.xRot += -0.12F * rise;
     }
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
-        // 标准人形零件（左右使用独立 UV）
-        root.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-8.0F, -16.0F, -8.0F, 16.0F, 16.0F, 16.0F),
+        // ===== head（PartPose ZERO）=====
+        PartDefinition head = root.addOrReplaceChild("head",
+                CubeListBuilder.create()
+                        .texOffs(0, 0)
+                        .addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F)
+                        .texOffs(0, 32)
+                        .addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F,
+                                new CubeDeformation(0.2F)),
                 PartPose.ZERO);
+        // headwear 组在 jem 中无 box，仅保留空 part 以满足 HumanoidModel 查找
         root.addOrReplaceChild("hat",
-                CubeListBuilder.create().texOffs(64, 0)
-                        .addBox(-8.0F, -16.0F, -8.0F, 16.0F, 16.0F, 16.0F,
-                                CubeDeformation.NONE.extend(1.0F)),
+                CubeListBuilder.create(),
                 PartPose.ZERO);
-        root.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(80, 32)
-                        .addBox(-8.0F, 0.0F, -4.0F, 16.0F, 24.0F, 8.0F),
+
+        // ===== body（PartPose ZERO）=====
+        PartDefinition body = root.addOrReplaceChild("body",
+                CubeListBuilder.create()
+                        .texOffs(16, 16)
+                        .addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F)
+                        .texOffs(28, 0)
+                        .addBox(-4.0F, 10.0F, -2.0F, 8.0F, 1.0F, 4.0F)
+                        .texOffs(16, 48)
+                        .addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F,
+                                new CubeDeformation(0.025F)),
                 PartPose.ZERO);
+
+        // ===== right_arm（PartPose (-5.5, 2, 0)）=====
         root.addOrReplaceChild("right_arm",
-                CubeListBuilder.create().texOffs(96, 64)
-                        .addBox(-6.0F, -4.0F, -4.0F, 8.0F, 24.0F, 8.0F),
-                PartPose.offset(-10.0F, 4.0F, 0.0F));
+                CubeListBuilder.create()
+                        .texOffs(40, 16)
+                        .addBox(-1.0F, -2.0F, -1.0F, 2.0F, 12.0F, 2.0F)
+                        .texOffs(42, 33)
+                        .addBox(-1.55F, -2.025F, -1.5F, 3.0F, 12.0F, 3.0F),
+                PartPose.offset(-5.5F, 2.0F, 0.0F));
+
+        // ===== left_arm（PartPose (5.5, 2, 0)）=====
         root.addOrReplaceChild("left_arm",
-                CubeListBuilder.create().texOffs(0, 72)
-                        .addBox(-2.0F, -4.0F, -4.0F, 8.0F, 24.0F, 8.0F),
-                PartPose.offset(10.0F, 4.0F, 0.0F));
+                CubeListBuilder.create()
+                        .texOffs(56, 16)
+                        .addBox(-1.0F, -2.0F, -1.0F, 2.0F, 12.0F, 2.0F)
+                        .texOffs(40, 48)
+                        .addBox(-1.45F, -2.025F, -1.5F, 3.0F, 12.0F, 3.0F),
+                PartPose.offset(5.5F, 2.0F, 0.0F));
+
+        // ===== right_leg（PartPose (-2, 12, 0)）=====
         root.addOrReplaceChild("right_leg",
-                CubeListBuilder.create().texOffs(32, 72)
-                        .addBox(-4.0F, 0.0F, -4.0F, 8.0F, 24.0F, 8.0F),
-                PartPose.offset(-3.8F, 24.0F, 0.0F));
+                CubeListBuilder.create()
+                        .texOffs(0, 16)
+                        .addBox(-1.0F, 0.0F, -1.0F, 2.0F, 12.0F, 2.0F)
+                        .texOffs(0, 49)
+                        .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 12.0F, 3.0F),
+                PartPose.offset(-2.0F, 12.0F, 0.0F));
+
+        // ===== left_leg（PartPose (2, 12, 0)）=====
         root.addOrReplaceChild("left_leg",
-                CubeListBuilder.create().texOffs(64, 72)
-                        .addBox(-4.0F, 0.0F, -4.0F, 8.0F, 24.0F, 8.0F),
-                PartPose.offset(3.8F, 24.0F, 0.0F));
+                CubeListBuilder.create()
+                        .texOffs(0, 16)
+                        .addBox(-1.0F, 0.0F, -1.0F, 2.0F, 12.0F, 2.0F)
+                        .texOffs(4, 49)
+                        .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 12.0F, 3.0F),
+                PartPose.offset(2.0F, 12.0F, 0.0F));
 
-        PartDefinition head = root.getChild("head");
-        PartDefinition body = root.getChild("body");
-
-        // 大兜帽：整体放大罩住头部，正面面腔由纹理绘成黑色
-        head.addOrReplaceChild("hood",
-                CubeListBuilder.create().texOffs(0, 32)
-                        .addBox(-10.0F, -18.0F, -10.0F, 20.0F, 20.0F, 20.0F,
-                                new CubeDeformation(1.0F)),
-                PartPose.ZERO);
-
-        // 长袍后摆（更长）/ 前摆（略短）
-        body.addOrReplaceChild("robe_back",
-                CubeListBuilder.create().texOffs(0, 104)
-                        .addBox(-9.0F, 22.0F, 4.0F, 18.0F, 18.0F, 2.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("robe_front",
-                CubeListBuilder.create().texOffs(40, 104)
-                        .addBox(-9.0F, 22.0F, -6.0F, 18.0F, 14.0F, 2.0F),
-                PartPose.ZERO);
-        // 长袍两侧：连接前后，侧面开衩
-        body.addOrReplaceChild("robe_side_l",
-                CubeListBuilder.create().texOffs(80, 104)
-                        .addBox(-10.0F, 22.0F, -5.0F, 2.0F, 14.0F, 10.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("robe_side_r",
-                CubeListBuilder.create().texOffs(104, 104)
-                        .addBox(8.0F, 22.0F, -5.0F, 2.0F, 14.0F, 10.0F),
-                PartPose.ZERO);
-
-        // 破烂垂片：后摆两枚、前摆两枚，不等长
-        body.addOrReplaceChild("tatter_1",
-                CubeListBuilder.create().texOffs(40, 120)
-                        .addBox(-8.0F, 40.0F, 4.0F, 2.0F, 6.0F, 2.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("tatter_2",
-                CubeListBuilder.create().texOffs(48, 120)
-                        .addBox(-2.0F, 40.0F, 4.0F, 2.0F, 4.0F, 2.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("tatter_3",
-                CubeListBuilder.create().texOffs(56, 120)
-                        .addBox(4.0F, 36.0F, -6.0F, 2.0F, 4.0F, 2.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("tatter_4",
-                CubeListBuilder.create().texOffs(64, 120)
-                        .addBox(7.0F, 36.0F, -6.0F, 2.0F, 6.0F, 2.0F),
-                PartPose.ZERO);
-
-        return LayerDefinition.create(mesh, 128, 128);
+        return LayerDefinition.create(mesh, 64, 64);
     }
 }

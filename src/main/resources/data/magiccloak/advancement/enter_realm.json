@@ -1,0 +1,22 @@
+{
+  "parent": "magiccloak:craft_sword",
+  "display": {
+    "icon": { "id": "magiccloak:sorrow_sand" },
+    "title": { "translate": "advancements.magiccloak.enter_realm.title" },
+    "description": { "translate": "advancements.magiccloak.enter_realm.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "enter_realm": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "from": "minecraft:overworld",
+        "to": "magiccloak:undead_realm"
+      }
+    }
+  }
+}
+

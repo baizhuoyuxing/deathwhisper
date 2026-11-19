@@ -11,176 +11,79 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
 /**
- * 亡灵法师的独立模型：修长、披袍、持杖的骷髅施法者。
+ * 亡灵法师模型：由 build/bbmodel/necromancer_replica.bbmodel 逐箱体翻译。
  *
- * <p>结构分四段：兜帽包裹的骷髅头（颅顶、前突面骨、下颌、两侧颧骨分块拼出骨相）、
- * 窄肩长袍上身、由前后两片与左右侧片组成的袍裙、宽袖长臂；
- * 右手握一根高过头顶的法杖，杆身缠布、顶端分叉，杖顶悬一颗青色魂珠。
+ * <p>七个体块：头、躯干、下摆、左右臂、左右腿。正面对应概念图 1:1 像素，
+ * 其余五面是程序化布料/骨纹，所以 3/4 视角也有体积。
  *
- * <p>整体在渲染器里缩放 0.82，使模型高度落在 2.6 格附近，与实体碰撞箱一致。
+ * <p>高度 71 unit（约 4.4 格），脚底在 y=0，向上为负。每个部位有自己的 pivot：
+ * 头在脖子、躯干在腰、下摆与腿在胯、手臂在肩。
  */
 public class NecromancerModel extends HierarchicalModel<Necromancer> {
 
-    /**
-     * 由渲染器每帧写入的「插值后」施法进度（0~1）。
-     *
-     * <p>{@code setupAnim} 拿不到 partialTick，直接读 20Hz 的实体字段会在 60FPS 下顿成齿轮，
-     * 由渲染器算好平滑值写进来，模型只负责读。
-     */
     public float castProgress = 0.0F;
 
     private final ModelPart root;
     private final ModelPart head;
-    private final ModelPart hood;
     private final ModelPart body;
-    private final ModelPart robe;
-    private final ModelPart rightArm;
-    private final ModelPart leftArm;
-    private final ModelPart staff;
-    private final ModelPart orb;
+    private final ModelPart skirt;
+    private final ModelPart armL;
+    private final ModelPart armR;
+    private final ModelPart legL;
+    private final ModelPart legR;
 
     public NecromancerModel(ModelPart root) {
         this.root = root;
         this.head = root.getChild("head");
-        this.hood = this.head.getChild("hood");
         this.body = root.getChild("body");
-        this.robe = root.getChild("robe");
-        this.rightArm = root.getChild("right_arm");
-        this.leftArm = root.getChild("left_arm");
-        this.staff = this.rightArm.getChild("staff");
-        this.orb = this.staff.getChild("orb");
+        this.skirt = root.getChild("skirt");
+        this.armL = root.getChild("arm_l");
+        this.armR = root.getChild("arm_r");
+        this.legL = root.getChild("leg_l");
+        this.legR = root.getChild("leg_r");
     }
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
-        // ---- 骷髅头：颅顶 + 前突面骨 + 下颌 + 双侧颧骨，靠分块拼出骨相 ----
         PartDefinition head = root.addOrReplaceChild("head",
                 CubeListBuilder.create()
-                        // 颅顶与后脑
-                        .texOffs(0, 0)
-                        .addBox(-3.5F, -8.0F, -3.5F, 7.0F, 6.0F, 7.0F)
-                        // 前突的面骨板（眼窝与鼻梁所在的整块）
-                        .texOffs(30, 0)
-                        .addBox(-3.0F, -4.0F, -4.5F, 6.0F, 5.0F, 1.0F)
-                        // 下颌
-                        .texOffs(30, 8)
-                        .addBox(-2.0F, 1.0F, -4.0F, 4.0F, 1.0F, 1.0F),
-                PartPose.offset(0.0F, -14.0F, 0.0F));
+                .texOffs(1, 1).addBox(-9.0F, 7.0F, -8.0F, 19.0F, 17.0F, 19.0F)
+                , PartPose.offset(0.0F, -54.0F, 0.0F));
 
-        // 左右颧骨突起
-        head.addOrReplaceChild("cheek_l",
-                CubeListBuilder.create().texOffs(44, 0)
-                        .addBox(-3.5F, -1.5F, -4.5F, 1.0F, 2.0F, 1.0F),
-                PartPose.ZERO);
-        head.addOrReplaceChild("cheek_r",
-                CubeListBuilder.create().texOffs(50, 0)
-                        .addBox(2.5F, -1.5F, -4.5F, 1.0F, 2.0F, 1.0F),
-                PartPose.ZERO);
-
-        // ---- 兜帽：顶盖 + 后垂 + 左右垂边 + 尖顶 ----
-        PartDefinition hood = head.addOrReplaceChild("hood",
-                CubeListBuilder.create()
-                        // 顶盖
-                        .texOffs(0, 16)
-                        .addBox(-4.5F, -10.0F, -4.5F, 9.0F, 3.0F, 9.0F)
-                        // 后垂（罩住后颈）
-                        .texOffs(0, 32)
-                        .addBox(-4.5F, -7.0F, 2.0F, 9.0F, 8.0F, 3.0F),
-                PartPose.ZERO);
-        // 左右垂边（向前倾，遮住两侧太阳穴）
-        hood.addOrReplaceChild("brim_l",
-                CubeListBuilder.create().texOffs(28, 32)
-                        .addBox(-5.0F, -8.5F, -4.0F, 1.0F, 7.0F, 6.0F),
-                PartPose.ZERO);
-        hood.addOrReplaceChild("brim_r",
-                CubeListBuilder.create().texOffs(44, 32)
-                        .addBox(4.0F, -8.5F, -4.0F, 1.0F, 7.0F, 6.0F),
-                PartPose.ZERO);
-        // 兜帽尖
-        hood.addOrReplaceChild("tip",
-                CubeListBuilder.create().texOffs(60, 32)
-                        .addBox(-1.5F, -13.0F, -1.5F, 3.0F, 4.0F, 3.0F),
-                PartPose.ZERO);
-
-        // ---- 长袍上身 ----
         PartDefinition body = root.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(0, 48)
-                        .addBox(-6.0F, -12.0F, -3.5F, 12.0F, 18.0F, 7.0F),
-                PartPose.offset(0.0F, 6.0F, 0.0F));
-
-        body.addOrReplaceChild("clasp",
-                CubeListBuilder.create().texOffs(40, 48)
-                        .addBox(-1.5F, -10.0F, -4.0F, 3.0F, 3.0F, 1.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("collar",
-                CubeListBuilder.create().texOffs(52, 48)
-                        .addBox(-5.0F, -13.0F, 3.0F, 10.0F, 6.0F, 1.0F),
-                PartPose.ZERO);
-
-        // ---- 袍裙：前后两片 + 左右侧片，分体后能各自摆动 ----
-        PartDefinition robe = root.addOrReplaceChild("robe",
                 CubeListBuilder.create()
-                        // 前片
-                        .texOffs(0, 78)
-                        .addBox(-6.0F, 0.0F, -5.0F, 12.0F, 16.0F, 1.0F)
-                        // 后片
-                        .texOffs(28, 78)
-                        .addBox(-6.0F, 0.0F, 4.0F, 12.0F, 16.0F, 1.0F)
-                        // 左侧片
-                        .texOffs(56, 78)
-                        .addBox(-7.0F, 0.0F, -4.0F, 1.0F, 16.0F, 8.0F)
-                        // 右侧片
-                        .texOffs(78, 78)
-                        .addBox(6.0F, 0.0F, -4.0F, 1.0F, 16.0F, 8.0F),
-                PartPose.offset(0.0F, 6.0F, 0.0F));
-        // 前片下缘的破口
-        robe.addOrReplaceChild("tatter",
-                CubeListBuilder.create().texOffs(100, 78)
-                        .addBox(-2.0F, 15.0F, -5.5F, 4.0F, 2.0F, 1.0F),
-                PartPose.ZERO);
+                .texOffs(80, 1).addBox(-10.0F, 8.0F, -7.0F, 20.0F, 16.0F, 15.0F)
+                , PartPose.offset(0.0F, -38.0F, 0.0F));
 
-        // ---- 双臂与宽袖 ----
-        PartDefinition rightArm = root.addOrReplaceChild("right_arm",
-                CubeListBuilder.create().texOffs(56, 0)
-                        .addBox(-9.5F, -11.0F, -2.0F, 4.0F, 22.0F, 4.0F)
-                        .texOffs(56, 104)
-                        .addBox(-10.5F, -11.5F, -2.5F, 6.0F, 9.0F, 5.0F),
-                PartPose.offset(0.0F, -8.0F, 0.0F));
-
-        root.addOrReplaceChild("left_arm",
-                CubeListBuilder.create().texOffs(76, 0)
-                        .addBox(5.5F, -11.0F, -2.0F, 4.0F, 22.0F, 4.0F)
-                        .texOffs(80, 104)
-                        .addBox(4.5F, -11.5F, -2.5F, 6.0F, 9.0F, 5.0F),
-                PartPose.offset(0.0F, -8.0F, 0.0F));
-
-        // ---- 法杖：杆身 + 缠布 + 顶端分叉 + 魂珠 ----
-        PartDefinition staff = rightArm.addOrReplaceChild("staff",
-                CubeListBuilder.create().texOffs(96, 0)
-                        .addBox(-9.0F, 8.0F, -1.0F, 2.0F, 34.0F, 2.0F)
-                        // 握持处的缠布
-                        .texOffs(108, 0)
-                        .addBox(-9.5F, 20.0F, -1.5F, 3.0F, 6.0F, 3.0F),
-                PartPose.ZERO);
-
-        // 杖顶横枝
-        staff.addOrReplaceChild("staff_crown",
+        PartDefinition skirt = root.addOrReplaceChild("skirt",
                 CubeListBuilder.create()
-                        .texOffs(24, 104)
-                        .addBox(-11.0F, 6.0F, -1.0F, 6.0F, 2.0F, 2.0F)
-                        // 分叉小枝
-                        .texOffs(44, 104)
-                        .addBox(-12.0F, 3.0F, -1.0F, 2.0F, 4.0F, 2.0F),
-                PartPose.ZERO);
+                .texOffs(153, 1).addBox(-9.0F, 6.0F, -8.0F, 19.0F, 18.0F, 17.0F)
+                , PartPose.offset(0.0F, -20.0F, 0.0F));
 
-        staff.addOrReplaceChild("orb",
-                CubeListBuilder.create().texOffs(0, 104)
-                        .addBox(-10.0F, 2.5F, -2.5F, 5.0F, 5.0F, 5.0F),
-                PartPose.ZERO);
+        PartDefinition arm_l = root.addOrReplaceChild("arm_l",
+                CubeListBuilder.create()
+                .texOffs(228, 1).addBox(-3.0F, 24.0F, -10.0F, 6.0F, 24.0F, 6.0F)
+                , PartPose.offset(-13.0F, -54.0F, 0.0F));
 
-        return LayerDefinition.create(mesh, 128, 128);
+        PartDefinition arm_r = root.addOrReplaceChild("arm_r",
+                CubeListBuilder.create()
+                .texOffs(255, 1).addBox(-3.0F, 24.0F, -10.0F, 6.0F, 24.0F, 6.0F)
+                , PartPose.offset(13.0F, -54.0F, 0.0F));
+
+        PartDefinition leg_l = root.addOrReplaceChild("leg_l",
+                CubeListBuilder.create()
+                .texOffs(282, 1).addBox(-4.0F, 24.0F, -4.0F, 7.0F, 20.0F, 8.0F)
+                , PartPose.offset(-4.0F, -20.0F, 0.0F));
+
+        PartDefinition leg_r = root.addOrReplaceChild("leg_r",
+                CubeListBuilder.create()
+                .texOffs(315, 1).addBox(-3.0F, 24.0F, -4.0F, 7.0F, 20.0F, 8.0F)
+                , PartPose.offset(4.0F, -20.0F, 0.0F));
+
+
+        return LayerDefinition.create(mesh, 1024, 1024);
     }
 
     @Override
@@ -191,33 +94,41 @@ public class NecromancerModel extends HierarchicalModel<Necromancer> {
     @Override
     public void setupAnim(Necromancer entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
-        this.head.yRot = netHeadYaw * ((float) Math.PI / 180.0F);
-        this.head.xRot = headPitch * ((float) Math.PI / 180.0F);
+        float d2r = (float) (Math.PI / 180.0);
 
-        // 袍裙分片各自摆动：前后片随行进前后倾，侧片随步幅左右张合
+        // 头跟随视线
+        this.head.yRot = netHeadYaw * d2r;
+        this.head.xRot = headPitch * d2r;
+
+        // 走路：两腿反向摆，躯干轻微前倾，下摆跟随
         float swing = limbSwingAmount;
-        this.robe.xRot = Mth.cos(limbSwing * 0.6F) * 0.08F * swing;
+        float step = Mth.cos(limbSwing) * 0.6F * swing;
+        this.legL.xRot = step;
+        this.legR.xRot = -step;
+        this.body.xRot = -step * 0.12F;
+        this.skirt.xRot = step * 0.22F;
+        this.skirt.zRot = Mth.cos(limbSwing * 0.5F) * 0.1F * swing;
 
-        this.rightArm.xRot = Mth.cos(limbSwing * 0.5F) * 0.05F * swing;
-        this.leftArm.xRot = -Mth.cos(limbSwing * 0.5F) * 0.05F * swing;
+        // 手臂：走动时小幅反向摆动
+        this.armL.xRot = -step * 0.35F;
+        this.armR.xRot = step * 0.35F;
+        this.armL.zRot = 0.12F;
+        this.armR.zRot = -0.12F;
 
-        // 待机呼吸
-        float breathe = Mth.sin(ageInTicks * 0.09F) * 0.03F;
+        // 待机：袍摆与手臂轻飘，模型本身不位移，保证脚贴地
+        this.body.xRot += Mth.cos(ageInTicks * 0.09F) * 0.012F;
+        this.skirt.zRot += Mth.cos(ageInTicks * 0.11F) * 0.05F;
 
-        // 施法：右臂抬到前上方，法杖前送，魂珠旋转加快
+        // 施法：低头 + 双臂前抬
         float cast = this.castProgress;
-        if (cast > 0.0F && cast < 1.0F) {
-            float lift = cast < 0.5F ? cast / 0.5F : 1.0F - (cast - 0.5F) / 0.5F;
-            float eased = lift * lift * (3.0F - 2.0F * lift);
-            this.rightArm.xRot -= eased * 1.55F;
-            this.rightArm.zRot = -eased * 0.25F;
-            this.head.xRot -= eased * 0.12F;
-            this.body.xRot = -eased * 0.08F;
-            this.orb.yRot += eased * 2.6F;
-        } else {
-            this.body.xRot = 0.0F;
+        if (cast > 0.0F) {
+            float e = cast * cast * (3.0F - 2.0F * cast);
+            this.head.xRot += e * 0.14F;
+            this.armL.xRot += -e * 0.85F;
+            this.armR.xRot += -e * 0.85F;
+            this.armL.zRot += e * 0.18F;
+            this.armR.zRot += -e * 0.18F;
+            this.body.xRot += -e * 0.06F;
         }
-
-        this.staff.xRot = breathe - this.rightArm.xRot * 0.15F;
     }
 }

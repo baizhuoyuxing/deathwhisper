@@ -11,13 +11,21 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
 /**
- * 亡灵傀儡的独立模型：标准人形骨架 + 缝合傀儡细节。
+ * 亡灵傀儡模型：直接采用用户 Blockbench 导出的 {@code 傀儡.jem}（JSON Entity Model）。
  *
- * <p>手动构建 mesh，左右臂 / 腿使用独立 UV（玩家皮肤布局），支持不对称设计：
- * 绷带右臂、尖刺肩甲左臂、胸口发光青色灵魂核心、背部倾斜木桩、紫色破烂上衣。
+ * <p>.jem 的 {@code invertAxis: "xy"} 表示 X、Y 需要翻转，换算规则：
+ * <pre>
+ *   x_f = -x - w
+ *   y_f = 24 - y - h        （24 是脚底的原点高度）
+ *   z_f = z
+ *   PartPose.offset = (tx, 24 + ty, tz)
+ *   最终 addBox 坐标 = (x_f - offsetX, y_f - offsetY, z_f)
+ * </pre>
+ * texOffs 与 mirror 标记全部照搬 .jem：#right_arm 与 #right_leg 带
+ * {@code mirrorTexture: "u"}，用 {@link CubeListBuilder#mirror()} 还原镜像。
  *
- * <p>几何尺寸为标准模型的 2 倍、贴图 128x128（高清纹理），渲染时通过
- * {@code scale=0.5} 保持原体型。
+ * <p>未接入的部分：.jem 里 headwear 的子模型 {@code rotation}（16×16×1，texOffs (30,47)），
+ * 该 UV 区在贴图上是全透明的，且带 90° 绕 X 轴旋转，故暂不加入。
  */
 public class PuppetModel extends HumanoidModel<UndeadPuppet> {
 
@@ -29,78 +37,65 @@ public class PuppetModel extends HumanoidModel<UndeadPuppet> {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
-        // 标准人形零件（左右使用独立 UV）
+        // head: box(-4,24,-4) 8×10×8, texOffs(0,0), translate(0,-24,0)
         root.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-8.0F, -16.0F, -8.0F, 16.0F, 16.0F, 16.0F),
+                CubeListBuilder.create()
+                        .texOffs(0, 0)
+                        .addBox(-4.0F, -10.0F, -4.0F, 8.0F, 10.0F, 8.0F)
+                        // 鼻块 box(-1,23,-6) 2×4×2, texOffs(24,0)
+                        .texOffs(24, 0)
+                        .addBox(-1.0F, -3.0F, -6.0F, 2.0F, 4.0F, 2.0F),
                 PartPose.ZERO);
+
+        // headwear: 同头 8×10×8, texOffs(32,0), sizeAdd 0.5
         root.addOrReplaceChild("hat",
-                CubeListBuilder.create().texOffs(64, 0)
-                        .addBox(-8.0F, -16.0F, -8.0F, 16.0F, 16.0F, 16.0F,
-                                CubeDeformation.NONE.extend(1.0F)),
+                CubeListBuilder.create()
+                        .texOffs(32, 0)
+                        .addBox(-4.0F, -10.0F, -4.0F, 8.0F, 10.0F, 8.0F,
+                                CubeDeformation.NONE.extend(0.5F)),
                 PartPose.ZERO);
+
+        // body: box(-4,12,-3) 8×12×6, texOffs(16,20)
+        //      + 衣服层 box(-4,4,-3) 8×20×6, texOffs(0,38), sizeAdd 0.05
         root.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(32, 32)
-                        .addBox(-8.0F, 0.0F, -4.0F, 16.0F, 24.0F, 8.0F),
+                CubeListBuilder.create()
+                        .texOffs(16, 20)
+                        .addBox(-4.0F, 0.0F, -3.0F, 8.0F, 12.0F, 6.0F)
+                        .texOffs(0, 38)
+                        .addBox(-4.0F, 0.0F, -3.0F, 8.0F, 20.0F, 6.0F,
+                                CubeDeformation.NONE.extend(0.05F)),
                 PartPose.ZERO);
-        root.addOrReplaceChild("right_arm",
-                CubeListBuilder.create().texOffs(80, 32)
-                        .addBox(-6.0F, -4.0F, -4.0F, 8.0F, 24.0F, 8.0F),
-                PartPose.offset(-10.0F, 4.0F, 0.0F));
+
+        // left_arm: box(-8,12,-2) 4×12×4, texOffs(44,22), translate(5,-22,0)，无镜像
         root.addOrReplaceChild("left_arm",
-                CubeListBuilder.create().texOffs(64, 96)
-                        .addBox(-2.0F, -4.0F, -4.0F, 8.0F, 24.0F, 8.0F),
-                PartPose.offset(10.0F, 4.0F, 0.0F));
-        root.addOrReplaceChild("right_leg",
-                CubeListBuilder.create().texOffs(0, 32)
-                        .addBox(-4.0F, 0.0F, -4.0F, 8.0F, 24.0F, 8.0F),
-                PartPose.offset(-3.8F, 24.0F, 0.0F));
+                CubeListBuilder.create()
+                        .texOffs(44, 22)
+                        .addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F),
+                PartPose.offset(5.0F, 2.0F, 0.0F));
+
+        // right_arm: box(4,12,-2) 4×12×4, texOffs(44,22), translate(-5,-22,0)，mirrorTexture "u"
+        root.addOrReplaceChild("right_arm",
+                CubeListBuilder.create()
+                        .texOffs(44, 22)
+                        .mirror()
+                        .addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F),
+                PartPose.offset(-5.0F, 2.0F, 0.0F));
+
+        // left_leg: box(-4,0,-2) 4×12×4, texOffs(0,22), translate(2,-12,0)，无镜像
         root.addOrReplaceChild("left_leg",
-                CubeListBuilder.create().texOffs(32, 96)
-                        .addBox(-4.0F, 0.0F, -4.0F, 8.0F, 24.0F, 8.0F),
-                PartPose.offset(3.8F, 24.0F, 0.0F));
+                CubeListBuilder.create()
+                        .texOffs(0, 22)
+                        .addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F),
+                PartPose.offset(2.0F, 12.0F, 0.0F));
 
-        PartDefinition body = root.getChild("body");
-        PartDefinition leftArm = root.getChild("left_arm");
+        // right_leg: box(0,0,-2) 4×12×4, texOffs(0,22), translate(-2,-12,0)，mirrorTexture "u"
+        root.addOrReplaceChild("right_leg",
+                CubeListBuilder.create()
+                        .texOffs(0, 22)
+                        .mirror()
+                        .addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F),
+                PartPose.offset(-2.0F, 12.0F, 0.0F));
 
-        // 胸口灵魂核心：躯干前方（z 负）突出的扁平方块（10x10x2）
-        body.addOrReplaceChild("soul_core",
-                CubeListBuilder.create().texOffs(0, 64)
-                        .addBox(-5.0F, 4.0F, -6.0F, 10.0F, 10.0F, 2.0F),
-                PartPose.ZERO);
-        // 背部木桩：从后上方（z 正）伸出，略微向后倾斜
-        body.addOrReplaceChild("wood_stake",
-                CubeListBuilder.create().texOffs(28, 64)
-                        .addBox(-2.0F, -8.0F, 2.0F, 4.0F, 10.0F, 4.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.25F, 0.0F, 0.0F));
-        // 紫色上衣破烂下摆：左右不等长
-        body.addOrReplaceChild("tear_left",
-                CubeListBuilder.create().texOffs(28, 84)
-                        .addBox(-8.0F, 24.0F, -5.0F, 4.0F, 4.0F, 2.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("tear_right",
-                CubeListBuilder.create().texOffs(36, 92)
-                        .addBox(4.0F, 24.0F, 3.0F, 4.0F, 6.0F, 2.0F),
-                PartPose.ZERO);
-
-        // 左肩覆盖式尖刺肩甲（观察者右侧）
-        leftArm.addOrReplaceChild("shoulder_pad",
-                CubeListBuilder.create().texOffs(52, 64)
-                        .addBox(-4.0F, -7.0F, -6.0F, 12.0F, 8.0F, 12.0F),
-                PartPose.ZERO);
-        leftArm.addOrReplaceChild("spike_top",
-                CubeListBuilder.create().texOffs(0, 84)
-                        .addBox(0.0F, -11.0F, -2.0F, 2.0F, 4.0F, 2.0F),
-                PartPose.ZERO);
-        leftArm.addOrReplaceChild("spike_out",
-                CubeListBuilder.create().texOffs(12, 84)
-                        .addBox(5.0F, -6.0F, -2.0F, 4.0F, 2.0F, 2.0F),
-                PartPose.ZERO);
-        leftArm.addOrReplaceChild("spike_front",
-                CubeListBuilder.create().texOffs(0, 92)
-                        .addBox(0.0F, -8.0F, -7.0F, 2.0F, 4.0F, 2.0F),
-                PartPose.ZERO);
-
-        return LayerDefinition.create(mesh, 128, 128);
+        return LayerDefinition.create(mesh, 64, 64);
     }
 }

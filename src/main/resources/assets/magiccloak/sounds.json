@@ -61,5 +61,26 @@
     "sounds": [
       { "name": "magiccloak:mob/blackguard_titan/death", "volume": 1.6, "pitch": 0.8 }
     ]
+  },
+  "entity.magiccloak.necromancer.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.necromancer.ambient",
+    "sounds": [
+      { "name": "magiccloak:mob/necromancer/ambient", "volume": 1.35, "pitch": 0.9 }
+    ]
+  },
+  "entity.magiccloak.necromancer.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.necromancer.hurt",
+    "sounds": [
+      { "name": "magiccloak:mob/necromancer/hurt", "volume": 1.4, "pitch": 1.0 }
+    ]
+  },
+  "entity.magiccloak.necromancer.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.magiccloak.necromancer.death",
+    "sounds": [
+      { "name": "magiccloak:mob/necromancer/death", "volume": 1.5, "pitch": 0.85 }
+    ]
   }
 }

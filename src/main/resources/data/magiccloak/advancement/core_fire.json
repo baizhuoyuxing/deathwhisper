@@ -1,0 +1,19 @@
+{
+  "parent": "magiccloak:root",
+  "display": {
+    "icon": { "id": "magiccloak:fire_core" },
+    "title": { "translate": "advancements.magiccloak.core_fire.title" },
+    "description": { "translate": "advancements.magiccloak.core_fire.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "magiccloak:fire_core" }] }
+    }
+  },
+  "requirements": [["has_core"]]
+}

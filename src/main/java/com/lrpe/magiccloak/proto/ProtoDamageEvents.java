@@ -3,6 +3,7 @@ package com.lrpe.magiccloak.proto;
 import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.gear.QuadCondensationSword;
 import com.lrpe.magiccloak.undead.Necromancer;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -30,7 +31,12 @@ public class ProtoDamageEvents {
         boolean isBossSlayer = weapon != null
                 && (weapon.getItem() instanceof SlayerSwordProto
                         || weapon.getItem() instanceof QuadCondensationSword);
-        if (!isBossSlayer) {
+
+        // 坚守者（Warden）的攻击与声波可正常伤害 Boss，作为环境级威胁
+        boolean fromWarden = event.getSource().getEntity() instanceof Warden
+                || event.getSource().getDirectEntity() instanceof Warden;
+
+        if (!isBossSlayer && !fromWarden) {
             event.setCanceled(true);
         }
     }
