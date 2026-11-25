@@ -16,18 +16,11 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * 实体注册：阶段 0 风险4 的「免疫 Boss」测试实体，以及阶段 2 系统 B 的亡灵傀儡。
+ * 实体注册：亡灵傀儡、三种亡灵生物、灵魂碎片与传送门。
  */
 public class ProtoEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(Registries.ENTITY_TYPE, MagicCloak.MODID);
-
-    public static final DeferredHolder<EntityType<?>, EntityType<ImmuneBossProto>> IMMUNE_BOSS =
-            ENTITY_TYPES.register("immune_boss_proto", () ->
-                    EntityType.Builder.<ImmuneBossProto>of(ImmuneBossProto::new, MobCategory.MONSTER)
-                            .sized(0.6F, 1.95F)
-                            .eyeHeight(1.74F)
-                            .build("immune_boss_proto"));
 
     /** 阶段 2 系统 B：亡灵傀儡，沿用僵尸人形尺寸。 */
     public static final DeferredHolder<EntityType<?>, EntityType<UndeadPuppet>> UNDEAD_PUPPET =
@@ -94,3 +87,4 @@ public class ProtoEntities {
                             .updateInterval(20)
                             .build("soul_fire_arrow"));
 }
+

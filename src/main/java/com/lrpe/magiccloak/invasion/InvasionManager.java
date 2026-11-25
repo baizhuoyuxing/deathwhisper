@@ -1,12 +1,11 @@
 package com.lrpe.magiccloak.invasion;
 
-import com.lrpe.magiccloak.proto.DimensionTesterProto;
+import com.lrpe.magiccloak.realm.RealmDimensions;
 import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.network.BossBannerPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.phys.AABB;
@@ -41,7 +40,7 @@ public class InvasionManager {
         SoulInvasionState state = SoulInvasionState.get(server.overworld());
 
         // 先把王座厅落成，再建门：门的落点 y 取 Heightmap，台基抬起来之前算出来的 y 会把人埋进沙子里
-        ServerLevel realm = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
+        ServerLevel realm = server.getLevel(RealmDimensions.UNDEAD_REALM);
         if (realm != null) {
             ArenaBuilder.ensureBuilt(realm, state);
         }
@@ -66,7 +65,7 @@ public class InvasionManager {
         if (state.isBossSpawned()) {
             return false;
         }
-        ServerLevel realm = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
+        ServerLevel realm = server.getLevel(RealmDimensions.UNDEAD_REALM);
         if (realm == null) {
             return false;
         }
@@ -96,12 +95,8 @@ public class InvasionManager {
             if (spawnPos == null) {
                 continue;
             }
-            // 约 1/3 为模组亡灵傀儡，其余为原版僵尸
-            if (level.random.nextInt(3) == 0) {
-                ProtoEntities.UNDEAD_PUPPET.get().spawn(level, spawnPos, MobSpawnType.EVENT);
-            } else {
-                EntityType.ZOMBIE.spawn(level, spawnPos, MobSpawnType.EVENT);
-            }
+            // 入侵潮全部由模组亡灵傀儡组成，不再混入原版僵尸
+            ProtoEntities.UNDEAD_PUPPET.get().spawn(level, spawnPos, MobSpawnType.EVENT);
         }
     }
 
@@ -148,7 +143,7 @@ public class InvasionManager {
             return new BlockPos(gx, (int) gy, gz);
         }
 
-        ServerLevel realm = overworld.getServer().getLevel(DimensionTesterProto.UNDEAD_REALM);
+        ServerLevel realm = overworld.getServer().getLevel(RealmDimensions.UNDEAD_REALM);
         if (realm == null) {
             return null;
         }
@@ -163,7 +158,7 @@ public class InvasionManager {
                 gx + 0.5, gy, gz + 0.5);
         overworldGate.configure(
                 RealmPortalEntity.GATE_OVERWORLD,
-                DimensionTesterProto.UNDEAD_REALM,
+                RealmDimensions.UNDEAD_REALM,
                 0.5, realmLandY, landZ);
         overworld.addFreshEntity(overworldGate);
 
@@ -179,3 +174,4 @@ public class InvasionManager {
         return new BlockPos(gx, (int) gy, gz);
     }
 }
+

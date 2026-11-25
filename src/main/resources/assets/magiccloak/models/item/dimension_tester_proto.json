@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "magiccloak:item/dimension_tester_proto"
-  }
-}

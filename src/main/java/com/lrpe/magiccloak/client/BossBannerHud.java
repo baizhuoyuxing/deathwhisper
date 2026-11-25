@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -28,6 +29,9 @@ public final class BossBannerHud {
     private static final float TEXT_SCALE = 3.0F;
     /** 结尾淡出所用的 tick 数。 */
     private static final int FADE_OUT_TICKS = 8;
+    /** 首领登场大字专用的展示字体（得意黑 Oblique，随包内置）。 */
+    private static final ResourceLocation BANNER_FONT =
+            ResourceLocation.fromNamespaceAndPath(MagicCloak.MODID, "smiley_sans");
 
     private static String translateKey = null;
     private static long endGameTime = 0L;
@@ -73,7 +77,7 @@ public final class BossBannerHud {
         int color = (((int) (alpha * 255.0F)) << 24) | 0x8E1010;
 
         Font font = mc.font;
-        Component text = Component.translatable(translateKey);
+        Component text = Component.translatable(translateKey).withStyle(Style.EMPTY.withFont(BANNER_FONT));
         int screenW = graphics.guiWidth();
         int screenH = graphics.guiHeight();
         int textW = font.width(text);

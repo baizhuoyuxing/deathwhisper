@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * 阶段 1 叙事引导：傻子村民（nitwit）是获得《魔法禁书目录》的途径。
+ * 阶段 1 叙事引导：傻子村民（nitwit）是获得《亡语残卷》的途径。
  *
  * <p>视觉：傻子村民加入世界时主手即拿着一本禁书，玩家一眼可辨；
  * 手上的书掉落概率设为 0，不会在死亡时自然掉落，统一由 {@link #onLivingDrops} 保底。
@@ -118,3 +118,4 @@ public class NitwitVillagerEvents {
                 Component.literal("他把手中的书塞到了你手里。").withStyle(ChatFormatting.DARK_PURPLE), true);
     }
 }
+

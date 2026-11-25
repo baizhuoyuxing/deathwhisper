@@ -1,7 +1,8 @@
 package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.MagicCloak;
-import com.lrpe.magiccloak.proto.DimensionTesterProto;
+import com.lrpe.magiccloak.network.BossBannerPayload;
+import com.lrpe.magiccloak.realm.RealmDimensions;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 开发者命令（需 OP/创造，权限等级 2）：
@@ -76,11 +78,23 @@ public class DevCommandEvents {
                             return Command.SINGLE_SUCCESS;
                         })));
 
-        root.then(Commands.literal("arena")
+        // 调试：只给执行者播一次首领登场大字，用来单独验字体/排版，不影响入侵状态
+        root.then(Commands.literal("banner")
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    PacketDistributor.sendToPlayer(player,
+                            new BossBannerPayload(InvasionManager.BANNER_KEY, 240));
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("已播放大字（12 秒，仅自己可见）"),
+                            false);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
+        root.then(Commands.literal("arena")                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
                     MinecraftServer server = context.getSource().getServer();
-                    ServerLevel realm = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
+                    ServerLevel realm = server.getLevel(RealmDimensions.UNDEAD_REALM);
                     if (realm == null) {
                         context.getSource().sendFailure(Component.literal("亡灵领域未加载"));
                         return 0;
@@ -98,3 +112,4 @@ public class DevCommandEvents {
         event.getDispatcher().register(root);
     }
 }
+

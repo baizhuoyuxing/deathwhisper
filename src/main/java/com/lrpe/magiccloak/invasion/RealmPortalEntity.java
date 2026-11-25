@@ -59,10 +59,10 @@ public class RealmPortalEntity extends Entity {
     /** 门平面高度（与 4 格高碰撞箱一致）。 */
     private static final double PLANE_HEIGHT = 4.0;
 
-    /** 结局收束动画总时长：门体从 1 倍放大到最大，然后吞人。 */
-    public static final int COLLAPSE_TICKS = 80;
-    /** 收束终点的放大倍数（视觉尺寸从 4 格变成接近 10 格）。 */
-    public static final float COLLAPSE_MAX_SCALE = 2.4F;
+    /** 结局收束动画总时长：门体从 1 倍放大到最大，然后吞人（160 tick = 8 秒）。 */
+    public static final int COLLAPSE_TICKS = 160;
+    /** 收束终点的放大倍数（视觉尺寸从 4 格变成接近 12 格）。 */
+    public static final float COLLAPSE_MAX_SCALE = 3.0F;
 
     /** 收束进度（0 = 正常，越大越接近吞人），同步给客户端供渲染放大。 */
     private static final EntityDataAccessor<Integer> DATA_COLLAPSE =

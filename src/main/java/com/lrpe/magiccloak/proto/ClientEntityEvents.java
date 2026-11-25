@@ -15,7 +15,6 @@ import com.lrpe.magiccloak.client.renderer.SoulShardRenderer;
 import com.lrpe.magiccloak.client.renderer.WraithArcherRenderer;
 import com.lrpe.magiccloak.invasion.RealmPortalRenderer;
 import com.lrpe.magiccloak.invasion.SoulPortalRenderer;
-import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -41,7 +40,6 @@ public class ClientEntityEvents {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ProtoEntities.IMMUNE_BOSS.get(), ZombieRenderer::new);
         event.registerEntityRenderer(ProtoEntities.UNDEAD_PUPPET.get(), PuppetRenderer::new);
         event.registerEntityRenderer(ProtoEntities.WRAITH_ARCHER.get(), WraithArcherRenderer::new);
         event.registerEntityRenderer(ProtoEntities.BLACKGUARD_TITAN.get(), BlackguardTitanRenderer::new);
@@ -52,3 +50,6 @@ public class ClientEntityEvents {
         event.registerEntityRenderer(ProtoEntities.REALM_PORTAL.get(), RealmPortalRenderer::new);
     }
 }
+
+
+

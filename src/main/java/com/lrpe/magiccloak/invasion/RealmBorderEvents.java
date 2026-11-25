@@ -1,7 +1,7 @@
 package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.MagicCloak;
-import com.lrpe.magiccloak.proto.DimensionTesterProto;
+import com.lrpe.magiccloak.realm.RealmDimensions;
 import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -78,7 +78,7 @@ public class RealmBorderEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         // 维度尚未加载时 getLevel 返回 null，直接跳过（不强行加载维度）。
-        ServerLevel realmLevel = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
+        ServerLevel realmLevel = server.getLevel(RealmDimensions.UNDEAD_REALM);
         if (realmLevel == null) {
             return;
         }
@@ -118,7 +118,7 @@ public class RealmBorderEvents {
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
         // 离开亡灵领域：清除标记，下次进入时重新补发。
-        if (event.getFrom() == DimensionTesterProto.UNDEAD_REALM) {
+        if (event.getFrom() == RealmDimensions.UNDEAD_REALM) {
             syncedPlayers.remove(event.getEntity().getUUID());
         }
     }
@@ -128,3 +128,4 @@ public class RealmBorderEvents {
         syncedPlayers.remove(event.getEntity().getUUID());
     }
 }
+

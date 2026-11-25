@@ -7,6 +7,7 @@ import com.lrpe.magiccloak.gear.KingSlayerSword;
 import com.lrpe.magiccloak.gear.QuadCondensationSword;
 import com.lrpe.magiccloak.gear.SoulFireArrowItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -19,18 +20,6 @@ public class ProtoItems {
     /** 验证：自定义物品承载多页成书（WrittenBookContent）并手动打开翻页界面。 */
     public static final DeferredItem<ForbiddenBookProto> FORBIDDEN_BOOK =
             ITEMS.registerItem("forbidden_book_proto", ForbiddenBookProto::new, new Item.Properties());
-
-    /** 验证：右键操作主世界全局 SavedData 并回显字段。 */
-    public static final DeferredItem<DataTesterProto> DATA_TESTER =
-            ITEMS.registerItem("data_tester_proto", DataTesterProto::new, new Item.Properties());
-
-    /** 验证：右键在主世界与自定义维度亡灵领域原型之间往返传送。 */
-    public static final DeferredItem<DimensionTesterProto> DIMENSION_TESTER =
-            ITEMS.registerItem("dimension_tester_proto", DimensionTesterProto::new, new Item.Properties());
-
-    /** 风险4 验证：代表唯一能伤害 Boss 的四凝之剑（诛王剑标记物品）。 */
-    public static final DeferredItem<SlayerSwordProto> SLAYER_SWORD =
-            ITEMS.registerItem("slayer_sword_proto", SlayerSwordProto::new, new Item.Properties());
 
     /** 亡灵法师（最终 Boss）刷怪蛋：深紫底色 + 胸口青核高光。 */
     public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> NECROMANCER_EGG =
@@ -74,11 +63,13 @@ public class ProtoItems {
 
     /** 阶段 3 系统 C：四凝之剑（终极武器，铸剑工艺站铸造）。 */
     public static final DeferredItem<QuadCondensationSword> QUAD_SWORD =
-            ITEMS.registerItem("quad_condensation_sword", QuadCondensationSword::new, new Item.Properties());
+            ITEMS.registerItem("quad_condensation_sword", QuadCondensationSword::new,
+                    new Item.Properties().rarity(Rarity.EPIC));
 
-    /** 阶段 6 结局：诛王剑，斩杀亡灵法师后从其身上掉落。 */
+    /** 阶段 6 结局：诛王剑，斩杀亡灵法师后从其身上掉落（史诗品质，名字自带异色）。 */
     public static final DeferredItem<KingSlayerSword> KING_SLAYER_SWORD =
-            ITEMS.registerItem("king_slayer_sword", KingSlayerSword::new, new Item.Properties());
+            ITEMS.registerItem("king_slayer_sword", KingSlayerSword::new,
+                    new Item.Properties().rarity(Rarity.EPIC));
 
     /**
      * 游魂射手的掉落物：游魂之火。

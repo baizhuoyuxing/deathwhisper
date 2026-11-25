@@ -103,34 +103,22 @@
     "misc": [],
     "monster": [
       {
-        "type": "minecraft:zombie",
-        "maxCount": 4,
-        "minCount": 2,
-        "weight": 100
-      },
-      {
-        "type": "minecraft:husk",
-        "maxCount": 4,
-        "minCount": 2,
-        "weight": 60
-      },
-      {
-        "type": "minecraft:skeleton",
-        "maxCount": 4,
-        "minCount": 2,
-        "weight": 90
-      },
-      {
-        "type": "minecraft:zombie_villager",
-        "maxCount": 2,
-        "minCount": 1,
-        "weight": 15
-      },
-      {
         "type": "magiccloak:undead_puppet",
         "maxCount": 3,
         "minCount": 1,
-        "weight": 40
+        "weight": 100
+      },
+      {
+        "type": "magiccloak:wraith_archer",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 45
+      },
+      {
+        "type": "magiccloak:blackguard_titan",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 8
       }
     ],
     "underground_water_creature": [],

@@ -1,7 +1,9 @@
 package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.realm.RealmBlocks;
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
+import org.slf4j.Logger;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +22,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * 保证柱子不会半埋、台面不会悬空。
  */
 public final class ArenaBuilder {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /** 结构文件 id（对应 data/magiccloak/structure/undead_stronghold/throne_hall.nbt）。 */
     public static final ResourceLocation HALL_ID =
@@ -48,24 +52,46 @@ public final class ArenaBuilder {
      */
     public static boolean ensureBuilt(ServerLevel realm, SoulInvasionState state) {
         if (state.isArenaBuilt()) {
+            LOGGER.info("[Arena] 跳过建造：存档标记 arenaBuilt=true");
             return false;
         }
         StructureTemplate template = realm.getStructureManager().get(HALL_ID).orElse(null);
         if (template == null) {
+            LOGGER.warn("[Arena] 结构模板缺失：{}", HALL_ID);
             return false;
         }
         Vec3i size = template.getSize();
+        LOGGER.info("[Arena] 模板尺寸 {}", size);
+
         int baseY = flatten(realm, ORIGIN_X, ORIGIN_Z, size.getX(), size.getZ());
 
         BlockPos origin = new BlockPos(ORIGIN_X, baseY, ORIGIN_Z);
+        LOGGER.info("[Arena] 台基 y={}，结构原点 {}", baseY, origin);
         StructurePlaceSettings settings = new StructurePlaceSettings()
                 .setIgnoreEntities(false)
                 .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
         boolean placed = template.placeInWorld(realm, origin, origin, settings, realm.random, 2);
+        LOGGER.info("[Arena] placeInWorld 返回值 {}", placed);
         if (placed) {
+            sampleLog(realm, origin, size);
             state.markArenaBuilt();
         }
         return placed;
+    }
+
+    /** 放置后抽查几个关键格，确认方块真的写进了世界（诊断"以为建好了实际是空的"）。 */
+    private static void sampleLog(ServerLevel level, BlockPos origin, Vec3i size) {
+        int midX = size.getX() / 2;
+        int[][] samples = {
+                {midX, 0, 54},
+                {midX, 3, 54},
+                {0, 0, 0},
+                {size.getX() - 1, 0, size.getZ() - 1}
+        };
+        for (int[] s : samples) {
+            BlockPos pos = origin.offset(s[0], s[1], s[2]);
+            LOGGER.info("[Arena] 抽样 {} -> {}", pos, level.getBlockState(pos));
+        }
     }
 
     /**
@@ -75,11 +101,39 @@ public final class ArenaBuilder {
      * 边缘自然形成一圈台地。
      */
     private static int flatten(ServerLevel level, int x0, int z0, int sx, int sz) {
-        int peak = 0;
+        // 关键：先把整片场地覆盖到的区块全部生成。
+        // 未生成区块的 Heightmap 是空表，getHeight 会返回 minBuildHeight(-64)，
+        // 取 max 后峰值算成 0，整个王座厅就被埋到世界底部去了（外面只看得到荒原）。
+        int cx0 = x0 >> 4;
+        int cx1 = (x0 + sx - 1) >> 4;
+        int cz0 = z0 >> 4;
+        int cz1 = (z0 + sz - 1) >> 4;
+        for (int cx = cx0; cx <= cx1; cx++) {
+            for (int cz = cz0; cz <= cz1; cz++) {
+                level.getChunk(cx, cz);
+            }
+        }
+
+        int floor = level.getMinBuildHeight();
+        int peak = floor;
         for (int x = 0; x < sx; x++) {
             for (int z = 0; z < sz; z++) {
                 peak = Math.max(peak, level.getHeight(Heightmap.Types.WORLD_SURFACE, x0 + x, z0 + z));
             }
+        }
+
+        LOGGER.info("[Arena] 四角地表高度 {} / {} / {} / {}（minBuild={}，峰值={}）",
+                level.getHeight(Heightmap.Types.WORLD_SURFACE, x0, z0),
+                level.getHeight(Heightmap.Types.WORLD_SURFACE, x0 + sx - 1, z0),
+                level.getHeight(Heightmap.Types.WORLD_SURFACE, x0, z0 + sz - 1),
+                level.getHeight(Heightmap.Types.WORLD_SURFACE, x0 + sx - 1, z0 + sz - 1),
+                floor, peak);
+
+        // 双保险：地形要是真的全平到基岩层以下，就退回海平面，绝不把厅埋进地底
+        if (peak <= floor + 8) {
+            int sea = level.getSeaLevel();
+            LOGGER.warn("[Arena] 峰值异常（{}），回退到海平面 {}", peak, sea);
+            peak = sea;
         }
         BlockState fill = RealmBlocks.SORROW_SAND.get().defaultBlockState();
         for (int x = 0; x < sx; x++) {

@@ -7,14 +7,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import org.joml.Vector3f;
 
 /**
  * 四凝之剑「风林火山」能力（山的击退抗性为物品属性，见 {@link QuadCondensationSword}）。
@@ -90,6 +94,28 @@ public class QuadSwordAbilityEvents {
     public static void onLivingDamage(LivingDamageEvent.Post event) {
         if (event.getSource().getEntity() instanceof Player player && holdingSword(player)) {
             event.getEntity().setRemainingFireTicks(FIRE_SECONDS * 20);
+            if (event.getEntity().level() instanceof ServerLevel level) {
+                burstFourElements(level, event.getEntity().position());
+            }
         }
+    }
+
+    /** 四元素颜色：风青、林绿、火赤、山金。 */
+    private static final DustParticleOptions WIND_DUST =
+            new DustParticleOptions(new Vector3f(0.20F, 0.85F, 0.95F), 1.2F);
+    private static final DustParticleOptions FOREST_DUST =
+            new DustParticleOptions(new Vector3f(0.28F, 0.85F, 0.30F), 1.2F);
+    private static final DustParticleOptions FIRE_DUST =
+            new DustParticleOptions(new Vector3f(0.95F, 0.28F, 0.16F), 1.2F);
+    private static final DustParticleOptions MOUNTAIN_DUST =
+            new DustParticleOptions(new Vector3f(0.92F, 0.72F, 0.22F), 1.2F);
+
+    /** 命中时在目标四角各亮一小簇对应元素颜色的尘光。 */
+    private static void burstFourElements(ServerLevel level, Vec3 center) {
+        double y = center.y + 1.0;
+        level.sendParticles(WIND_DUST, center.x + 0.45, y, center.z - 0.45, 2, 0.12, 0.12, 0.12, 0.04);
+        level.sendParticles(FOREST_DUST, center.x - 0.45, y, center.z - 0.45, 2, 0.12, 0.12, 0.12, 0.04);
+        level.sendParticles(FIRE_DUST, center.x - 0.45, y, center.z + 0.45, 2, 0.12, 0.12, 0.12, 0.04);
+        level.sendParticles(MOUNTAIN_DUST, center.x + 0.45, y, center.z + 0.45, 2, 0.12, 0.12, 0.12, 0.04);
     }
 }

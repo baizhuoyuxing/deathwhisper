@@ -1,0 +1,7 @@
+Smiley Sans (得意黑) — SmileySans-Oblique.ttf
+Copyright (c) 2023 atelier-anchor
+Source: https://github.com/atelier-anchor/smiley-sans
+License: SIL Open Font License 1.1 (https://scripts.sil.org/OFL)
+
+本字体仅用于模组内“首领登场大字”的标题展示，未做子集化或二次修改。
+依据 OFL：允许随软件一同分发，不得单独售卖字体本身，二次分发须保留本说明。

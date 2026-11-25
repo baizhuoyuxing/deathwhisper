@@ -1,10 +1,11 @@
 package com.lrpe.magiccloak.invasion;
 
-import com.lrpe.magiccloak.proto.DimensionTesterProto;
+import com.lrpe.magiccloak.realm.RealmDimensions;
 import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.proto.ProtoItems;
 import com.lrpe.magiccloak.undead.BlackguardTitan;
 import com.lrpe.magiccloak.undead.WraithArcher;
+import com.mojang.logging.LogUtils;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
 
 /**
  * 结局演出：首领倒下之后，世界从「入侵」过渡到「终结」。
@@ -30,10 +32,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class EndingSequence {
 
-    /** 第一句台词与开始推门之间的间隔。 */
-    private static final int COLLAPSE_START_DELAY = 20;
-    /** 台词之间的间隔（20 tick = 1 秒）。 */
-    private static final int LINE_INTERVAL = 15;
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** 首领倒下后到第一句台词的间隔（60 tick = 3 秒，留出战斗余韵）。 */
+    private static final int FIRST_LINE_DELAY = 60;
+    /** 台词之间的间隔（60 tick = 3 秒）。 */
+    private static final int LINE_INTERVAL = 60;
+    /** 最后一句台词播完后，再等多久开始推门（60 tick = 3 秒）。 */
+    private static final int COLLAPSE_AFTER_LAST_LINE = 60;
 
     /** 首领台词的语言键，按顺序逐句播报。 */
     private static final List<String> LINES = List.of(
@@ -54,11 +60,41 @@ public final class EndingSequence {
         MinecraftServer server = anyLevel.getServer();
         SoulInvasionState.get(server.overworld()).finish();
 
+        // 首领倒下即刻清场：主世界残留的入侵潮、领域里的守卫一并抹掉。
+        // 注意 must 遍历所有维度——首领死在领域里时 anyLevel 只有领域，
+        // 只清 anyLevel 会漏掉主世界那一整批入侵亡灵。
+        for (ServerLevel level : server.getAllLevels()) {
+            int removed = clearUndead(level);
+            LOGGER.info("[Ending] 清场 {} → 移除模组亡灵 {} 只", level.dimension().location(), removed);
+        }
+        // 主世界的入侵门当场关掉；领域侧的返回门留着，等演出收束时吞人
+        int closed = discardGates(server, RealmPortalEntity.GATE_OVERWORLD);
+        LOGGER.info("[Ending] 关闭主世界入侵门 {} 道", closed);
+
         for (int i = 0; i < LINES.size(); i++) {
             String key = LINES.get(i);
-            InvasionAnnouncer.schedule(server, i * LINE_INTERVAL, () -> broadcastLine(server, key));
+            InvasionAnnouncer.schedule(server, FIRST_LINE_DELAY + i * LINE_INTERVAL, () -> broadcastLine(server, key));
         }
-        InvasionAnnouncer.schedule(server, COLLAPSE_START_DELAY, () -> beginCollapse(server));
+        // 五句台词全部播完、再留一拍余韵，才让门开始放大
+        int collapseDelay = FIRST_LINE_DELAY + (LINES.size() - 1) * LINE_INTERVAL + COLLAPSE_AFTER_LAST_LINE;
+        InvasionAnnouncer.schedule(server, collapseDelay, () -> beginCollapse(server));
+
+        // 兜底：不管门有没有真的走完收束动画（区块没加载、门实体丢了、玩家提前离开），
+        // 到点就把所有维度的门和亡灵强制清空，避免"演完了世界还脏着"
+        int cleanupDelay = collapseDelay + RealmPortalEntity.COLLAPSE_TICKS + 60;
+        InvasionAnnouncer.schedule(server, cleanupDelay, () -> finalCleanup(server));
+    }
+
+    /** 强制收尾：所有维度清亡灵、抹掉所有入侵门。 */
+    private static void finalCleanup(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            int removed = clearUndead(level);
+            if (removed > 0) {
+                LOGGER.info("[Ending] 兜底清场 {} → 移除 {} 只", level.dimension().location(), removed);
+            }
+        }
+        int closed = discardGates(server, -1);
+        LOGGER.info("[Ending] 兜底抹门 {} 道", closed);
     }
 
     private static void broadcastLine(MinecraftServer server, String key) {
@@ -69,7 +105,7 @@ public final class EndingSequence {
 
     /** 让领域侧的返回门挪到台前 (0,44) 并开始放大。 */
     private static void beginCollapse(MinecraftServer server) {
-        ServerLevel realm = server.getLevel(DimensionTesterProto.UNDEAD_REALM);
+        ServerLevel realm = server.getLevel(RealmDimensions.UNDEAD_REALM);
         if (realm == null) {
             return;
         }
@@ -108,15 +144,18 @@ public final class EndingSequence {
                 teleportOut(player, overworld, spawn.getX() + 0.5, y, spawn.getZ() + 0.5);
             }
             clearUndead(realm);
-            discardPortals(server);
+            discardGates(server, -1);
         });
     }
 
     /** 传送门吞完玩家之后的收尾：捞回奖励、清场、抹门。 */
     static void onSwallowed(ServerLevel realmLevel) {
         rescueSword(realmLevel);
-        clearUndead(realmLevel);
-        discardPortals(realmLevel.getServer());
+        MinecraftServer server = realmLevel.getServer();
+        for (ServerLevel level : server.getAllLevels()) {
+            clearUndead(level);
+        }
+        LOGGER.info("[Ending] 吞噬完成，抹门 {} 道", discardGates(server, -1));
     }
 
     /** 把落在荒原里的诛王剑收进玩家背包，避免剧情传送把唯一奖励留在关掉的维度里。 */
@@ -147,8 +186,8 @@ public final class EndingSequence {
         }
     }
 
-    /** 清掉荒原里剩余的本模组亡灵。 */
-    private static void clearUndead(ServerLevel level) {
+    /** 清掉指定维度里剩余的本模组亡灵，返回清掉的数量。 */
+    private static int clearUndead(ServerLevel level) {
         List<Entity> undead = level.getEntitiesOfClass(Entity.class, REALM_AREA,
                 entity -> entity instanceof UndeadPuppet
                         || entity instanceof WraithArcher
@@ -156,15 +195,27 @@ public final class EndingSequence {
         for (Entity entity : undead) {
             entity.discard();
         }
+        return undead.size();
     }
 
-    /** 抹掉所有维度里的入侵门。 */
-    private static void discardPortals(MinecraftServer server) {
+    /**
+     * 按门类型抹掉所有维度里的入侵门。
+     *
+     * @param gateType 只抹这一类门；传 {@code -1} 表示全部抹掉
+     * @return 抹掉的门数量
+     */
+    private static int discardGates(MinecraftServer server, int gateType) {
+        int closed = 0;
         for (ServerLevel level : server.getAllLevels()) {
             for (RealmPortalEntity portal : level.getEntitiesOfClass(RealmPortalEntity.class, REALM_AREA)) {
+                if (gateType >= 0 && portal.getGateType() != gateType) {
+                    continue;
+                }
                 portal.discard();
+                closed++;
             }
         }
+        return closed;
     }
 
     /** 跨维度传出（兜底出口用）。 */
@@ -178,3 +229,4 @@ public final class EndingSequence {
                 DimensionTransition.PLAY_PORTAL_SOUND));
     }
 }
+

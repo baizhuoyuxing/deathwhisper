@@ -16,6 +16,13 @@
         "items": [{ "items": "magiccloak:forbidden_book_proto" }]
       }
     }
+  },
+  "rewards": {
+    "recipes": [
+      "magiccloak:broken_hilt",
+      "magiccloak:forge_station",
+      "magiccloak:soul_fire_arrow"
+    ]
   }
 }
 

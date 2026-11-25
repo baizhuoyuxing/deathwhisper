@@ -19,13 +19,10 @@ public class ProtoCreativeTab {
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> PROTO_TAB =
             TABS.register("proto_tab", () -> CreativeModeTab.builder()
-                    .title(Component.literal("亡语 · 阶段0验证"))
+                    .title(Component.literal("亡语 · 死寂荒原"))
                     .icon(ForbiddenBookProto::createBook)
                     .displayItems((parameters, output) -> {
                         output.accept(ForbiddenBookProto.createBook());
-                        output.accept(new ItemStack(ProtoItems.DATA_TESTER.get()));
-                        output.accept(new ItemStack(ProtoItems.DIMENSION_TESTER.get()));
-                        output.accept(new ItemStack(ProtoItems.SLAYER_SWORD.get()));
                         output.accept(new ItemStack(ProtoItems.NECROMANCER_EGG.get()));
                         output.accept(new ItemStack(ProtoItems.UNDEAD_PUPPET_EGG.get()));
                         output.accept(new ItemStack(ProtoItems.WRAITH_ARCHER_EGG.get()));
@@ -44,3 +41,4 @@ public class ProtoCreativeTab {
                     })
                     .build());
 }
+

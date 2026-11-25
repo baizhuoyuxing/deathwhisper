@@ -1,0 +1,133 @@
+{
+  "item.magiccloak.forbidden_book_proto": "Soulwhisper Codex",
+  "item.magiccloak.necromancer_egg": "Necromancer Spawn Egg",
+  "item.magiccloak.undead_puppet_egg": "Undead Puppet Spawn Egg",
+  "item.magiccloak.wraith_archer_egg": "Wraith Archer Spawn Egg",
+  "item.magiccloak.blackguard_titan_egg": "Blackguard Titan Spawn Egg",
+  "item.magiccloak.wind_core": "Wind Core",
+  "item.magiccloak.forest_core": "Forest Core",
+  "item.magiccloak.fire_core": "Fire Core",
+  "item.magiccloak.mountain_core": "Mountain Core",
+  "item.magiccloak.broken_hilt": "Broken Hilt",
+  "item.magiccloak.quad_condensation_sword": "Sword of Four Condensations",
+  "item.magiccloak.soul_flame": "Wandering Soul Flame",
+  "item.magiccloak.soul_fire_arrow": "Soulfire Arrow",
+  "block.magiccloak.forge_station": "Forge Station",
+  "block.magiccloak.sorrow_sand": "Sorrow Sand",
+
+  "item.magiccloak.wind_core.story.1": "Once it belonged to Aelia the Windcaller.",
+  "item.magiccloak.wind_core.story.2": "She blew away a raider volley with one gust,",
+  "item.magiccloak.wind_core.story.3": "and sealed her last breath inside this core.",
+  "item.magiccloak.forest_core.story.1": "Once it belonged to Orn, Warden of the Grove.",
+  "item.magiccloak.forest_core.story.2": "He lived with the vines and listened to leaves,",
+  "item.magiccloak.forest_core.story.3": "and in his sleep condensed life into this emerald.",
+  "item.magiccloak.fire_core.story.1": "Once it belonged to Ignis, Mage of the Furnace.",
+  "item.magiccloak.fire_core.story.2": "He lit an undying flame in the sunless shafts,",
+  "item.magiccloak.fire_core.story.3": "and his burning heartbeat still pulses within.",
+  "item.magiccloak.mountain_core.story.1": "Once it belonged to Terra, Guardian of Stone.",
+  "item.magiccloak.mountain_core.story.2": "She stood against the calamity in the abyssal city,",
+  "item.magiccloak.mountain_core.story.3": "and her unyielding will became this rock.",
+
+  "item.magiccloak.broken_hilt.story.1": "All that remains of the Sword of Four Condensations.",
+  "item.magiccloak.broken_hilt.story.2": "The old cord still carries wind, forest, fire and mountain.",
+  "item.magiccloak.broken_hilt.story.3": "It waits for four cores to wake it again.",
+
+  "item.magiccloak.quad_condensation_sword.story.1": "The will of four mages gathers in this blade.",
+  "item.magiccloak.quad_condensation_sword.story.2": "Wind's swiftness, forest's endurance, fire's fury, mountain's resolve.",
+  "item.magiccloak.quad_condensation_sword.story.3": "Only it can sever the undead blight upon the world.",
+
+  "item.magiccloak.king_slayer_sword": "Kingslayer",
+  "item.magiccloak.king_slayer_sword.lore": "One day you will meet its true master",
+
+  "entity.magiccloak.undead_puppet": "Undead Puppet",
+  "entity.magiccloak.soul_portal": "Soul Portal",
+  "entity.magiccloak.realm_portal": "Invasion Portal",
+  "entity.magiccloak.wraith_archer": "Wraith Archer",
+  "entity.magiccloak.blackguard_titan": "Blackguard Titan",
+  "entity.magiccloak.necromancer": "Necromancer",
+  "entity.magiccloak.soul_shard": "Soul Shard",
+
+  "effect.magiccloak.soul_fire": "Soul Fire",
+
+  "subtitles.entity.magiccloak.undead_puppet.ambient": "Undead Puppet moans",
+  "subtitles.entity.magiccloak.undead_puppet.hurt": "Undead Puppet hurts",
+  "subtitles.entity.magiccloak.undead_puppet.death": "Undead Puppet fades",
+  "subtitles.entity.magiccloak.wraith_archer.ambient": "Wraith Archer whistles",
+  "subtitles.entity.magiccloak.wraith_archer.hurt": "Wraith Archer hurts",
+  "subtitles.entity.magiccloak.wraith_archer.death": "Wraith Archer dissolves",
+  "subtitles.entity.magiccloak.blackguard_titan.ambient": "Blackguard Titan rumbles",
+  "subtitles.entity.magiccloak.blackguard_titan.hurt": "Blackguard Titan cracks",
+  "subtitles.entity.magiccloak.blackguard_titan.death": "Blackguard Titan collapses",
+
+  "subtitles.entity.magiccloak.necromancer.ambient": "Necromancer whispers",
+  "subtitles.entity.magiccloak.necromancer.hurt": "Necromancer rattles",
+  "subtitles.entity.magiccloak.necromancer.death": "Necromancer shrieks and crumbles",
+  "subtitles.entity.magiccloak.necromancer.bolt": "Necromancer tears the void",
+  "subtitles.entity.magiccloak.necromancer.vortex": "Necromancer unleashes a soul tide",
+  "subtitles.entity.magiccloak.necromancer.gaze": "Necromancer gathers its gaze",
+  "subtitles.entity.magiccloak.necromancer.summon": "Necromancer calls the legion",
+  "subtitles.entity.magiccloak.necromancer.blink": "Necromancer blinks through the void",
+  "subtitles.entity.magiccloak.necromancer.phase": "Necromancer's crown grinds",
+
+  "advancements.magiccloak.root.title": "The Book You Should Not Open",
+  "advancements.magiccloak.root.description": "Once the pages turn, the wasteland knows someone has come.",
+
+  "advancements.magiccloak.first_puppet.title": "It Had a Name Once",
+  "advancements.magiccloak.first_puppet.description": "The stitching gave way, and old cloth fell out.",
+
+  "advancements.magiccloak.first_wraith.title": "A Borrowed Soul",
+  "advancements.magiccloak.first_wraith.description": "Every arrow they loose burns someone else's soul.",
+
+  "advancements.magiccloak.first_blackguard.title": "Iron Hurts Too",
+  "advancements.magiccloak.first_blackguard.description": "Beneath the armor, only a rattling empty shell.",
+
+  "advancements.magiccloak.four_cores.title": "Four Bequests",
+  "advancements.magiccloak.four_cores.description": "Wind, forest, fire and mountain, four wills in one pair of hands.",
+
+  "advancements.magiccloak.core_wind.title": "The Wind's Last Words",
+  "advancements.magiccloak.core_wind.description": "It no longer remembers whose face it blew past.",
+  "advancements.magiccloak.core_forest.title": "The Forest's Old Dream",
+  "advancements.magiccloak.core_forest.description": "Under the roots, someone is still waiting for spring.",
+  "advancements.magiccloak.core_fire.title": "The Ember's Warmth",
+  "advancements.magiccloak.core_fire.description": "It burned out, and the ash is still hot.",
+  "advancements.magiccloak.core_mountain.title": "The Mountain's Silence",
+  "advancements.magiccloak.core_mountain.description": "It never cried out, so nobody heard it.",
+
+  "advancements.magiccloak.craft_sword.title": "Four Wills, One Edge",
+  "advancements.magiccloak.craft_sword.description": "Four last words gathered into a single blade.",
+
+  "advancements.magiccloak.enter_realm.title": "A Kingdom With No One In It",
+  "advancements.magiccloak.enter_realm.description": "No living breath here; only the sand remembers footsteps.",
+
+  "advancements.magiccloak.kill_boss.title": "The Throne Is Empty",
+  "advancements.magiccloak.kill_boss.description": "The wasteland's obsession is gone, but the chair is still warm.",
+
+  "advancements.magiccloak.warden_verdict.title": "No One Confesses",
+  "advancements.magiccloak.warden_verdict.description": "The one who struck for it never cared who the monster was.",
+
+  "magiccloak.invasion.banner": "No one can stop me!",
+  "magiccloak.invasion.gate": "The invasion gate has opened at X:%s Y:%s Z:%s",
+
+  "magiccloak.ending.line1": "This was only a lucky break for you",
+  "magiccloak.ending.line2": "I cannot die",
+  "magiccloak.ending.line3": "Your mages will not return, but I will",
+  "magiccloak.ending.line4": "Until I return, you will not know a peaceful day",
+  "magiccloak.ending.line5": "I will bring a greater legion and rise again...",
+
+  "magiccloak.story.start": "The whisper of the dead has reached your ear...",
+
+  "book.magiccloak.page1": "What this book records is the truth\nthe world chose to forget.\n\nIf you opened it by accident,\nclose it at once.\n\nFor whoever hears the dead\ncan no longer stand aside.",
+  "book.magiccloak.page2.title": "In the Beginning\n",
+  "book.magiccloak.page2": "Four guardians stood between\nsky and earth.\nThe Windcaller walked the clouds,\nbreath becoming endless gales;\nthe Grovekeeper made all things grow,\ngreen wherever they passed;\nthe Firebringer tempered with flame,\ndriving out the long cold nights;\nthe Stonewarden was bone of bedrock,\nholding the land from collapse.\n\nWind, forest, fire, mountain,\none heart in four,\nand the world was at peace.",
+  "book.magiccloak.page3.title": "The Rift\n",
+  "book.magiccloak.page3": "Then peace ended at a stroke.\nA crimson seam split the sky,\na door into the world of the dead.\n\nEndless undead poured through,\nknowing neither fear nor weariness,\nand leading them came\na necromancer.",
+  "book.magiccloak.page4.title": "The Gap\n",
+  "book.magiccloak.page4": "None knew where he came from,\nonly that his power could\npale mountain and river.\n\nThe four mages fought together:\nwind blades swallowed by black mist,\nflame dying in the cold,\nforests withered, bedrock split.\n\nFor the first time they understood\nthe enemy could not be killed.",
+  "book.magiccloak.page5.title": "The Sacrifice\n",
+  "book.magiccloak.page5": "If he could not be destroyed,\nhe could only be sealed.\n\nThe four mages made their last choice,\nusing their own souls as chains,\nto sink the necromancer and that door\ntogether into the abyss.\n\nThe moment the seal was cast,\nthe four guardians' silhouettes\nscattered into faint light.",
+  "book.magiccloak.page6.title": "Soul Cores\n",
+  "book.magiccloak.page6": "Their souls did not vanish.\nThey condensed into four cores:\nwind, forest, fire, mountain.\n\nScattered across the world,\nthey sleep in outposts, ruins\nand the deep of dungeons,\nwaiting to be picked up again.",
+  "book.magiccloak.page7.title": "Awakening\n",
+  "book.magiccloak.page7": "But no seal lasts forever.\n\nNow undead puppets walk\nthe overworld, hunting\nall living things, taking souls,\nand feeding them to portals\nthat feed the lord in the abyss.\n\nHe is waking, bit by bit.\nWhen the seal breaks,\nthe undead legion will come again.",
+  "book.magiccloak.page8": "You who read this page\nare the one chosen.\n\nGather the four soul cores,\nforge the Sword of Four Condensations.\n\nOnly that blade can break\nthe necromancer's deathless body.\n\nBefore the seal gives way,\ngo, and this time\nend it with your own hands."
+}

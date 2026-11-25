@@ -4,6 +4,7 @@ import com.lrpe.magiccloak.effect.ProtoEffects;
 import com.lrpe.magiccloak.forge.registry.ForgeStationBlockEntities;
 import com.lrpe.magiccloak.forge.registry.ForgeStationBlocks;
 import com.lrpe.magiccloak.forge.registry.ForgeStationMenuTypes;
+import com.lrpe.magiccloak.forge.registry.ModRecipeSerializers;
 import com.lrpe.magiccloak.proto.ProtoCreativeTab;
 import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.proto.ProtoItems;
@@ -32,6 +33,8 @@ public class MagicCloak {
         ForgeStationBlocks.BLOCK_ITEMS.register(modEventBus);
         ForgeStationBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ForgeStationMenuTypes.MENUS.register(modEventBus);
+        // 自定义配方序列化器（严格有序配方，仅铸剑台一条）
+        ModRecipeSerializers.RECIPE_SERIALIZERS.register(modEventBus);
         // 阶段 4：亡灵领域悲怨沙方块
         RealmBlocks.BLOCKS.register(modEventBus);
         RealmBlocks.BLOCK_ITEMS.register(modEventBus);

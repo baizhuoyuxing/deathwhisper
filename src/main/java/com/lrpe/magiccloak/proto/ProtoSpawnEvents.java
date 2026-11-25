@@ -1,6 +1,7 @@
 package com.lrpe.magiccloak.proto;
 
 import com.lrpe.magiccloak.MagicCloak;
+import com.lrpe.magiccloak.realm.RealmDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,7 +22,7 @@ public class ProtoSpawnEvents {
     @SubscribeEvent
     public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         // 仅在亡灵领域维度生效，其他维度维持原版刷新
-        if (!event.getLevel().getLevel().dimension().equals(DimensionTesterProto.UNDEAD_REALM)) {
+        if (!event.getLevel().getLevel().dimension().equals(RealmDimensions.UNDEAD_REALM)) {
             return;
         }
 
@@ -31,3 +32,4 @@ public class ProtoSpawnEvents {
         }
     }
 }
+

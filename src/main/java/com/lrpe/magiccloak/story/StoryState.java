@@ -8,7 +8,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 /**
  * 模组全局剧情状态，挂在主世界的 {@link SavedData}，全存档所有玩家共享。
  *
- * <p>当前承载「流程是否开启」开关：玩家首次右键打开《魔法禁书目录》时调用
+ * <p>当前承载「流程是否开启」开关：玩家首次右键打开《亡语残卷》时调用
  * {@link #start()} 开启；开启前阶段 2 的亡灵傀儡生成、灵魂入侵等流程一律不启动。
  *
  * <p>数据写入存档 data/ 下的 {@code magiccloak_story_state.dat}，重启后经 load 恢复。
@@ -59,3 +59,4 @@ public class StoryState extends SavedData {
         return tag;
     }
 }
+

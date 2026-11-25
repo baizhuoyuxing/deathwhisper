@@ -1,0 +1,30 @@
+{
+  "type": "magiccloak:strict_shaped",
+  "category": "misc",
+  "key": {
+    "W": {
+      "item": "magiccloak:wind_core"
+    },
+    "F": {
+      "item": "magiccloak:forest_core"
+    },
+    "R": {
+      "item": "magiccloak:fire_core"
+    },
+    "M": {
+      "item": "magiccloak:mountain_core"
+    },
+    "T": {
+      "item": "minecraft:crafting_table"
+    }
+  },
+  "pattern": [
+    " W ",
+    "RTM",
+    " F "
+  ],
+  "result": {
+    "count": 1,
+    "id": "magiccloak:forge_station"
+  }
+}
