@@ -56,10 +56,10 @@ public class SoulPortalEntity extends Entity {
                     ParticleTypes.SMOKE,
                     this.getX(), this.getY() + 0.35, this.getZ(),
                     1, 0.35, 0.25, 0.35, 0.01);
-            // 周期性灵魂粒子
+            // 周期性灵魂粒子（魂紫）
             if (this.tickCount % 3 == 0) {
                 serverLevel.sendParticles(
-                        ParticleTypes.SCULK_SOUL,
+                        ParticleTypes.PORTAL,
                         this.getX(), this.getY() + 0.45, this.getZ(),
                         2, 0.3, 0.3, 0.3, 0.02);
             }
