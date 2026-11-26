@@ -6,9 +6,11 @@ license="${mod_license}"
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
-displayName="${mod_name}"
-authors="${mod_authors}"
-description='''${mod_description}'''
+# 注意：mod_name/authors/description 直接写中文。Gradle 按 ISO-8859-1 读取 gradle.properties，
+# 在那里写中文经 expand 会双重编码成乱码；TOML 模板本身按 UTF-8 复制，故在此维护字面量。
+displayName="亡语"
+authors="蒋明和"
+description='''《亡语：死寂荒原》是一款中世纪亡灵题材冒险模组。开局获得《亡语残卷》，探索掠夺者前哨站、丛林神庙、废弃矿井与远古城市集齐风林火山四核心，在铸剑台铸成四凝之剑；抵御摄魂入侵与亡灵军团，开启荒原之门进入死寂荒原，挑战三阶段亡灵法师，并在结局决定亡者的归宿。含骸骨翼龙、黑铠殓骸、游魂射手等原创生物，掠空骨刀、殓骸黑盾、诛王剑等装备，13项进度与完整中文剧情。'''
 
 # 依赖：NeoForge
 [[dependencies.${mod_id}]]
