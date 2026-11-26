@@ -23,12 +23,12 @@ public class ProtoEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(Registries.ENTITY_TYPE, MagicCloak.MODID);
 
-    /** 阶段 2 系统 B：亡灵傀儡，沿用僵尸人形尺寸。 */
+    /** 阶段 2 系统 B：亡灵傀儡；新模型原始高 84px，渲染缩放后约 1.95 格，视线约在面部 1.60。 */
     public static final DeferredHolder<EntityType<?>, EntityType<UndeadPuppet>> UNDEAD_PUPPET =
             ENTITY_TYPES.register("undead_puppet", () ->
                     EntityType.Builder.<UndeadPuppet>of(UndeadPuppet::new, MobCategory.MONSTER)
                             .sized(0.6F, 1.95F)
-                            .eyeHeight(1.74F)
+                            .eyeHeight(1.60F)
                             .build("undead_puppet"));
 
     /** 阶段 2 系统 B：纯动画小传送门能量体，无碰撞、临时存在。 */
@@ -46,12 +46,12 @@ public class ProtoEntities {
                             .clientTrackingRange(12)
                             .build("realm_portal"));
 
-    /** 普通怪「游魂射手」：骷髅式人形远程亡灵，0.7×1.9。 */
+    /** 普通怪「游魂射手」：悬浮幽魂弓手，0.7×1.9（模型视觉约 1.88 格）。 */
     public static final DeferredHolder<EntityType<?>, EntityType<WraithArcher>> WRAITH_ARCHER =
             ENTITY_TYPES.register("wraith_archer", () ->
                     EntityType.Builder.<WraithArcher>of(WraithArcher::new, MobCategory.MONSTER)
                             .sized(0.7F, 1.9F)
-                            .eyeHeight(1.7F)
+                            .eyeHeight(1.55F)
                             .build("wraith_archer"));
 
     /** 空中小怪「骸骨翼龙」：叼走活物送到傀儡身边围攻，1.4×1.7（翼展建模约 5.5）。 */

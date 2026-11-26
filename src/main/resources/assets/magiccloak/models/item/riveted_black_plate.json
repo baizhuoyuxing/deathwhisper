@@ -1,0 +1,1 @@
+{ "parent": "minecraft:item/generated", "textures": { "layer0": "magiccloak:item/riveted_black_plate" } }

@@ -2,9 +2,11 @@ package com.lrpe.magiccloak.proto;
 
 import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.core.ElementCore;
+import com.lrpe.magiccloak.gear.BlackguardBulwarkItem;
 import com.lrpe.magiccloak.gear.BrokenHilt;
 import com.lrpe.magiccloak.gear.KingSlayerSword;
 import com.lrpe.magiccloak.gear.QuadCondensationSword;
+import com.lrpe.magiccloak.gear.SkyRipperClaw;
 import com.lrpe.magiccloak.gear.SoulFireArrowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -93,4 +95,30 @@ public class ProtoItems {
      */
     public static final DeferredItem<SoulFireArrowItem> SOUL_FIRE_ARROW =
             ITEMS.registerItem("soul_fire_arrow", SoulFireArrowItem::new, new Item.Properties());
+
+    /** 骸骨翼龙掉落的原料：中空硬骨。 */
+    public static final DeferredItem<Item> PTEROSAUR_BONE =
+            ITEMS.registerItem("pterosaur_bone", Item::new, new Item.Properties());
+
+    /** 燧石加工后的翼龙骨片，骨爪合成件。 */
+    public static final DeferredItem<Item> SHARPENED_BONE =
+            ITEMS.registerItem("sharpened_bone", Item::new, new Item.Properties());
+
+    /** 翼龙线成品：冲刺/俯冲骨爪。 */
+    public static final DeferredItem<SkyRipperClaw> SKY_RIPPER_CLAW =
+            ITEMS.registerItem("sky_ripper_claw", SkyRipperClaw::new,
+                    new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(1));
+
+    /** 黑铠殓骸掉落的残片。 */
+    public static final DeferredItem<Item> BLACKGUARD_FRAGMENT =
+            ITEMS.registerItem("blackguard_fragment", Item::new, new Item.Properties());
+
+    /** 残片加铁锭铆接出的复合板，黑盾合成件。 */
+    public static final DeferredItem<Item> RIVETED_BLACK_PLATE =
+            ITEMS.registerItem("riveted_black_plate", Item::new, new Item.Properties());
+
+    /** 黑铠线成品：带完美格挡反击的重型盾。 */
+    public static final DeferredItem<BlackguardBulwarkItem> BLACKGUARD_BULWARK =
+            ITEMS.registerItem("blackguard_bulwark", BlackguardBulwarkItem::new,
+                    new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(1));
 }

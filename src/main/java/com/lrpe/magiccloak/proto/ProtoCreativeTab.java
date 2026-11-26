@@ -37,6 +37,12 @@ public class ProtoCreativeTab {
                         output.accept(new ItemStack(ProtoItems.KING_SLAYER_SWORD.get()));
                         output.accept(new ItemStack(ProtoItems.SOUL_FLAME.get()));
                         output.accept(new ItemStack(ProtoItems.SOUL_FIRE_ARROW.get()));
+                        output.accept(new ItemStack(ProtoItems.PTEROSAUR_BONE.get()));
+                        output.accept(new ItemStack(ProtoItems.SHARPENED_BONE.get()));
+                        output.accept(new ItemStack(ProtoItems.SKY_RIPPER_CLAW.get()));
+                        output.accept(new ItemStack(ProtoItems.BLACKGUARD_FRAGMENT.get()));
+                        output.accept(new ItemStack(ProtoItems.RIVETED_BLACK_PLATE.get()));
+                        output.accept(new ItemStack(ProtoItems.BLACKGUARD_BULWARK.get()));
                         output.accept(new ItemStack(ForgeStationBlocks.FORGE_STATION_ITEM.get()));
                         output.accept(new ItemStack(RealmBlocks.SORROW_SAND_ITEM.get()));
                     })

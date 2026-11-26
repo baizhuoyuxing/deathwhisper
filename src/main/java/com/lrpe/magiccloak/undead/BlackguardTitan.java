@@ -2,7 +2,9 @@ package com.lrpe.magiccloak.undead;
 
 import com.lrpe.magiccloak.invasion.LegionAlliance;
 import com.lrpe.magiccloak.invasion.LegionGoals;
+import com.lrpe.magiccloak.proto.ProtoItems;
 import com.lrpe.magiccloak.proto.ProtoSounds;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -19,6 +21,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
@@ -52,6 +55,14 @@ public class BlackguardTitan extends Monster {
     @Override
     protected int getBaseExperienceReward() {
         return 6;
+    }
+
+    /** 掉 2~4 块黑铠残片，铆接成板后用于殓骸黑盾。 */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        int count = 2 + this.getRandom().nextInt(3);
+        this.spawnAtLocation(new ItemStack(ProtoItems.BLACKGUARD_FRAGMENT.get(), count));
     }
 
     /** 专属待机声：厚重金属摩擦与低频轰鸣。 */

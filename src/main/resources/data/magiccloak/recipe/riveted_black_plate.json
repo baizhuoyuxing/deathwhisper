@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "materials",
+  "ingredients": [
+    { "item": "magiccloak:blackguard_fragment" },
+    { "item": "magiccloak:blackguard_fragment" },
+    { "item": "minecraft:iron_ingot" }
+  ],
+  "result": {
+    "count": 1,
+    "id": "magiccloak:riveted_black_plate"
+  }
+}

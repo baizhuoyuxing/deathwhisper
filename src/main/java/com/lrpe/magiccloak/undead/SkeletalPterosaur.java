@@ -5,6 +5,7 @@ import com.lrpe.magiccloak.invasion.SoulInvasionState;
 import com.lrpe.magiccloak.invasion.SoulPortalEntity;
 import com.lrpe.magiccloak.invasion.UndeadPuppet;
 import com.lrpe.magiccloak.proto.ProtoEntities;
+import com.lrpe.magiccloak.proto.ProtoItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -83,8 +85,11 @@ public class SkeletalPterosaur extends Monster {
     private static final int PERCH_COOLDOWN_MIN = 400;
     private static final int PERCH_COOLDOWN_RAND = 400;
 
-    /** 连续叼起这么多只生物后强制落地，进入地面攻击/踱步阶段。 */
+    /** 旧地面阶段使用的叼取数量阈值；落地行为已回退，仅保留常量供死代码注释引用。 */
     private static final int CARRIES_BEFORE_LAND = 2;
+
+    /** 每只翼龙在当前存活周期内最多成功搬运的猎物数；投放/挣脱后改用啄击，不连续叼第二只。 */
+    private static final int MAX_SUCCESSFUL_CARRIES = 1;
 
     /** 强制落地后的地面停留时长（tick），要足够打完一套地面攻击。 */
     private static final int GROUND_FIGHT_MIN_TICKS = 240;
@@ -143,9 +148,6 @@ public class SkeletalPterosaur extends Monster {
 
     /** 啄击动画剩余 tick。 */
     private int strikeTicks;
-
-    /** 再次叼抓的冷却。 */
-    private int grabCooldown;
 
     /** 取魂引导剩余 tick。 */
     private int channelTicks;
@@ -213,6 +215,13 @@ public class SkeletalPterosaur extends Monster {
     @Override
     protected int getBaseExperienceReward() {
         return 4;
+    }
+
+    /** 必掉一根翼龙硬骨，作为掠空骨爪合成链起点。 */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        this.spawnAtLocation(new ItemStack(ProtoItems.PTEROSAUR_BONE.get(), 1));
     }
 
     @Override
@@ -330,13 +339,26 @@ public class SkeletalPterosaur extends Monster {
         return this.entityData.get(DATA_GRABBING);
     }
 
-    /** 啄击进度 0..1，供模型俯身。 */
+    /** 啄击进度 0..1，供模型俯身（20Hz 整数 tick 版本，无帧间插值）。 */
     public float getStrikeProgress() {
         int ticks = this.entityData.get(DATA_STRIKE_TICKS);
         if (ticks <= 0) {
             return 0.0F;
         }
         return 1.0F - ticks / (float) ATTACK_DURATION;
+    }
+
+    /**
+     * 渲染帧用的平滑啄击进度：把当前同步 tick 与 partialTick 合并，
+     * 避免 DATA_STRIKE_TICKS 每 tick 跳变导致高帧率下动作一顿一顿。
+     */
+    public float getStrikeProgress(float partialTick) {
+        int ticks = this.entityData.get(DATA_STRIKE_TICKS);
+        if (ticks <= 0) {
+            return 0.0F;
+        }
+        float progress = 1.0F - (ticks - partialTick) / (float) ATTACK_DURATION;
+        return Mth.clamp(progress, 0.0F, 1.0F);
     }
 
     /** 侧倾角度（度），渲染器用来压翼转身。 */
@@ -391,10 +413,6 @@ public class SkeletalPterosaur extends Monster {
 
     /** 主循环：引导 > 送俘 > 抓捕 > 游荡。 */
     private void tickPterosaurBehaviour() {
-        if (this.grabCooldown > 0) {
-            this.grabCooldown--;
-        }
-
         // 取魂引导期间原地悬停，不再移动
         if (this.channelTicks > 0) {
             this.channelTicks--;
@@ -439,10 +457,10 @@ public class SkeletalPterosaur extends Monster {
             }
             double dist = this.distanceTo(target);
             double grabReach = aquatic ? 3.4 : 2.6;
-            if (dist < grabReach && this.grabCooldown <= 0 && this.tryGrab(target)) {
+            if (dist < grabReach && this.tryGrab(target)) {
                 return;
             }
-            if (!aquatic && dist < 2.4 && this.grabCooldown <= 0 && this.strikeTicks <= 0) {
+            if (!aquatic && dist < 2.4 && this.strikeTicks <= 0) {
                 this.strike(target);
             }
             return;
@@ -802,10 +820,18 @@ public class SkeletalPterosaur extends Monster {
         if (isAquatic(target)) {
             this.grabTicks = GRAB_DURATION;
             this.entityData.set(DATA_GRABBING, true);
-            this.grabCooldown = 120;
             this.playSound(SoundEvents.PHANTOM_BITE, 1.0F, 1.2F);
             target.hurt(this.damageSources().mobAttack(this), Float.MAX_VALUE);
             return true;
+        }
+        if (this.carried != null || !this.getPassengers().isEmpty()
+                || this.carryCount >= MAX_SUCCESSFUL_CARRIES) {
+            // 硬状态保护：喙下已有乘客，或本只翼龙已经完成过一次搬运，都不能再抓。
+            return false;
+        }
+        if (target.getPersistentData().getBoolean(TAG_GRABBED)) {
+            // 已投放过的同一只猎物不再重复叼取；其他新目标也受单次搬运上限约束。
+            return false;
         }
         if (target.getBbHeight() > CARRY_HEIGHT_LIMIT
                 || target instanceof BlackguardTitan
@@ -840,7 +866,6 @@ public class SkeletalPterosaur extends Monster {
         prey.setDeltaMovement(0.0, 0.0, 0.0);
         puppet.setTarget(prey);
         this.setTarget(prey);
-        this.grabCooldown = 240;
         this.playSound(SoundEvents.PHANTOM_AMBIENT, 0.8F, 1.4F);
     }
 
@@ -855,7 +880,6 @@ public class SkeletalPterosaur extends Monster {
         }
         prey.stopRiding();
         prey.setDeltaMovement(0.0, -0.3, 0.0);
-        this.grabCooldown = 200;
         if (keepTarget && prey.isAlive()) {
             this.setTarget(prey);
         }
