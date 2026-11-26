@@ -132,6 +132,20 @@ public class DevCommandEvents {
                     return built ? Command.SINGLE_SUCCESS : 0;
                 }));
 
+        // 调试：手动放出一波「带翼龙的傀儡波」，不用等 5 分钟，也不看收集期状态
+        root.then(Commands.literal("pterowave")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    ServerLevel level = (ServerLevel) player.level();
+                    int spawned = PuppetSpawnerEvents.debugWave(level, player);
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("已放出调试波次：3 只亡灵傀儡 + 2 只骸骨翼龙（实际生成 "
+                                    + spawned + " 只）"),
+                            true);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
         event.getDispatcher().register(root);
     }
 }

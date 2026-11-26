@@ -27,6 +27,7 @@ public class ProtoCreativeTab {
                         output.accept(new ItemStack(ProtoItems.UNDEAD_PUPPET_EGG.get()));
                         output.accept(new ItemStack(ProtoItems.WRAITH_ARCHER_EGG.get()));
                         output.accept(new ItemStack(ProtoItems.BLACKGUARD_TITAN_EGG.get()));
+                        output.accept(new ItemStack(ProtoItems.SKELETAL_PTEROSAUR_EGG.get()));
                         output.accept(new ItemStack(ProtoItems.WIND_CORE.get()));
                         output.accept(new ItemStack(ProtoItems.FOREST_CORE.get()));
                         output.accept(new ItemStack(ProtoItems.FIRE_CORE.get()));

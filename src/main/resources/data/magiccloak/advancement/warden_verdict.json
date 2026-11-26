@@ -10,16 +10,6 @@
     "hidden": true
   },
   "criteria": {
-    "hurt_by_warden": {
-      "trigger": "minecraft:entity_hurt_player",
-      "conditions": {
-        "damage": {
-          "source": {
-            "entity": { "type": "minecraft:warden" }
-          }
-        }
-      }
-    }
+    "warden_hit": { "trigger": "minecraft:impossible" }
   }
 }
-

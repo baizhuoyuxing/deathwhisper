@@ -7,6 +7,7 @@ import com.lrpe.magiccloak.invasion.UndeadPuppet;
 import com.lrpe.magiccloak.gear.SoulFireArrow;
 import com.lrpe.magiccloak.undead.BlackguardTitan;
 import com.lrpe.magiccloak.undead.Necromancer;
+import com.lrpe.magiccloak.undead.SkeletalPterosaur;
 import com.lrpe.magiccloak.undead.SoulShard;
 import com.lrpe.magiccloak.undead.WraithArcher;
 import net.minecraft.core.registries.Registries;
@@ -52,6 +53,14 @@ public class ProtoEntities {
                             .sized(0.7F, 1.9F)
                             .eyeHeight(1.7F)
                             .build("wraith_archer"));
+
+    /** 空中小怪「骸骨翼龙」：叼走活物送到傀儡身边围攻，1.4×1.7（翼展建模约 5.5）。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<SkeletalPterosaur>> SKELETAL_PTEROSAUR =
+            ENTITY_TYPES.register("skeletal_pterosaur", () ->
+                    EntityType.Builder.<SkeletalPterosaur>of(SkeletalPterosaur::new, MobCategory.MONSTER)
+                            .sized(1.4F, 1.7F)
+                            .clientTrackingRange(10)
+                            .build("skeletal_pterosaur"));
 
     /** 精英怪「黑铠殓骸」：铁傀儡式重甲坦克，1.2×2.7。 */
     public static final DeferredHolder<EntityType<?>, EntityType<BlackguardTitan>> BLACKGUARD_TITAN =

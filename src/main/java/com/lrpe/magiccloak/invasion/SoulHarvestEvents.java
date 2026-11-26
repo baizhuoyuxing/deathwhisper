@@ -3,9 +3,11 @@ package com.lrpe.magiccloak.invasion;
 import com.lrpe.magiccloak.MagicCloak;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import com.lrpe.magiccloak.undead.SkeletalPterosaur;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 /**
@@ -23,8 +25,12 @@ public class SoulHarvestEvents {
         if (!(event.getEntity() instanceof LivingEntity victim) || victim.level().isClientSide()) {
             return;
         }
-        // 仅当击杀者是亡灵傀儡，且受害者本身不是傀儡
-        if (!(event.getSource().getEntity() instanceof UndeadPuppet puppet) || victim instanceof UndeadPuppet) {
+        // 击杀者是亡灵傀儡或骸骨翼龙，且受害者不是这两者本身
+        Entity killer = event.getSource().getEntity();
+        if (victim instanceof UndeadPuppet || victim instanceof SkeletalPterosaur) {
+            return;
+        }
+        if (!(killer instanceof UndeadPuppet) && !(killer instanceof SkeletalPterosaur)) {
             return;
         }
         if (!(victim.level() instanceof ServerLevel level)) {
@@ -42,7 +48,11 @@ public class SoulHarvestEvents {
                 victim.getX(), victim.getY() + victim.getBbHeight() * 0.5, victim.getZ(),
                 12, 0.3, 0.4, 0.3, 0.02);
 
-        // 傀儡开始引导：正前方召唤衍生传送门、原地站立 10 秒
-        puppet.beginChanneling();
+        // 开始引导：正前方召唤衍生传送门、原地静止 10 秒
+        if (killer instanceof UndeadPuppet puppet) {
+            puppet.beginChanneling();
+        } else if (killer instanceof SkeletalPterosaur pterosaur) {
+            pterosaur.beginChanneling();
+        }
     }
 }

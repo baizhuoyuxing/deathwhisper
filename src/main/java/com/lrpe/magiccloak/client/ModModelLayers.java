@@ -22,6 +22,9 @@ public class ModModelLayers {
     public static final ModelLayerLocation NECROMANCER =
             register("necromancer");
 
+    public static final ModelLayerLocation SKELETAL_PTEROSAUR =
+            register("skeletal_pterosaur");
+
     public static final ModelLayerLocation SOUL_SHARD =
             register("soul_shard");
 

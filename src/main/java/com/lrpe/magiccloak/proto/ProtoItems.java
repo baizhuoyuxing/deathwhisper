@@ -36,6 +36,11 @@ public class ProtoItems {
             ITEMS.register("wraith_archer_egg", () -> new net.minecraft.world.item.SpawnEggItem(
                     ProtoEntities.WRAITH_ARCHER.get(), 0x34384E, 0x5EE1D2, new Item.Properties()));
 
+    /** 骸骨翼龙刷怪蛋：骨白底 + 魂紫高光。 */
+    public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> SKELETAL_PTEROSAUR_EGG =
+            ITEMS.register("skeletal_pterosaur_egg", () -> new net.minecraft.world.item.SpawnEggItem(
+                    ProtoEntities.SKELETAL_PTEROSAUR.get(), 0xE8E3D4, 0x8A4BD8, new Item.Properties()));
+
     /** 黑铠殓骸刷怪蛋：黑铁底 + 暗红高光。 */
     public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> BLACKGUARD_TITAN_EGG =
             ITEMS.register("blackguard_titan_egg", () -> new net.minecraft.world.item.SpawnEggItem(

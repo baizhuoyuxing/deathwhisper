@@ -1,6 +1,7 @@
 {
   "item.magiccloak.forbidden_book_proto": "亡语残卷",
   "item.magiccloak.necromancer_egg": "亡灵法师刷怪蛋",
+  "item.magiccloak.skeletal_pterosaur_egg": "骸骨翼龙刷怪蛋",
   "item.magiccloak.undead_puppet_egg": "亡灵傀儡刷怪蛋",
   "item.magiccloak.wraith_archer_egg": "游魂射手刷怪蛋",
   "item.magiccloak.blackguard_titan_egg": "黑铠殓骸刷怪蛋",
@@ -44,6 +45,7 @@
   "entity.magiccloak.wraith_archer": "游魂射手",
   "entity.magiccloak.blackguard_titan": "黑铠殓骸",
   "entity.magiccloak.necromancer": "亡灵法师",
+  "entity.magiccloak.skeletal_pterosaur": "骸骨翼龙",
   "entity.magiccloak.soul_shard": "灵魂碎片",
 
   "effect.magiccloak.soul_fire": "魂火",

@@ -1,6 +1,7 @@
 {
   "item.magiccloak.forbidden_book_proto": "Soulwhisper Codex",
   "item.magiccloak.necromancer_egg": "Necromancer Spawn Egg",
+  "item.magiccloak.skeletal_pterosaur_egg": "Skeletal Pterosaur Spawn Egg",
   "item.magiccloak.undead_puppet_egg": "Undead Puppet Spawn Egg",
   "item.magiccloak.wraith_archer_egg": "Wraith Archer Spawn Egg",
   "item.magiccloak.blackguard_titan_egg": "Blackguard Titan Spawn Egg",
@@ -45,6 +46,7 @@
   "entity.magiccloak.wraith_archer": "Wraith Archer",
   "entity.magiccloak.blackguard_titan": "Blackguard Titan",
   "entity.magiccloak.necromancer": "Necromancer",
+  "entity.magiccloak.skeletal_pterosaur": "Skeletal Pterosaur",
   "entity.magiccloak.soul_shard": "Soul Shard",
 
   "effect.magiccloak.soul_fire": "Soul Fire",

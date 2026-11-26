@@ -2,6 +2,7 @@ package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.proto.ProtoEntities;
+import com.lrpe.magiccloak.undead.SkeletalPterosaur;
 import com.lrpe.magiccloak.story.StoryState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -10,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -34,7 +36,7 @@ public class PuppetSpawnerEvents {
     private static final int INTERVAL_TICKS = 1200;
 
     /** 每个玩家每次生成的傀儡数量。 */
-    private static final int PUPPETS_PER_PLAYER = 6;
+    private static final int PUPPETS_PER_PLAYER = 3;
 
     /** 原版最小刷怪距离：玩家 24 格内不生成。 */
     private static final double MIN_SPAWN_RADIUS = 24.0;
@@ -44,6 +46,9 @@ public class PuppetSpawnerEvents {
 
     /** 单个傀儡寻找有效落点的最大尝试次数，避免在复杂地形上卡住。 */
     private static final int MAX_ATTEMPTS = 12;
+
+    /** 每波放出的翼龙数量。 */
+    private static final int PTEROSAURS_PER_WAVE = 2;
 
     private static int tickCounter = 0;
 
@@ -64,12 +69,14 @@ public class PuppetSpawnerEvents {
         if (!SoulInvasionState.get(level).isCollecting()) {
             return;
         }
+        // 每一波都是「3 只傀儡 + 2 只翼龙」
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             spawnAroundPlayer(level, player);
+            spawnPterosaurs(level, player);
         }
     }
 
-    /** 围绕指定玩家生成 6 个傀儡；找不到有效落点的位置直接跳过。 */
+    /** 围绕指定玩家生成 3 个傀儡；找不到有效落点的位置直接跳过。 */
     private static void spawnAroundPlayer(ServerLevel level, ServerPlayer player) {
         for (int i = 0; i < PUPPETS_PER_PLAYER; i++) {
             BlockPos pos = findValidPosition(level, player);
@@ -77,6 +84,46 @@ public class PuppetSpawnerEvents {
                 ProtoEntities.UNDEAD_PUPPET.get().spawn(level, pos, MobSpawnType.NATURAL);
             }
         }
+    }
+
+    /**
+     * 每一波都搭配放出 2 只骸骨翼龙。
+     *
+     * <p>翼龙是空中单位，落点取地表高度再抬高 6 格：这个高度在玩家视野边缘、又低于
+     * 树冠以上，能看见它盘旋而不是突然出现在脚边。
+     */
+    private static void spawnPterosaurs(ServerLevel level, ServerPlayer player) {
+        for (int i = 0; i < PTEROSAURS_PER_WAVE; i++) {
+            for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+                double angle = level.random.nextDouble() * Math.PI * 2.0;
+                double radius = MIN_SPAWN_RADIUS
+                        + level.random.nextDouble() * (MAX_SPAWN_RADIUS - MIN_SPAWN_RADIUS);
+                int x = Mth.floor(player.getX() + Math.cos(angle) * radius);
+                int z = Mth.floor(player.getZ() + Math.sin(angle) * radius);
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 6;
+                BlockPos pos = new BlockPos(x, y, z);
+                if (level.noCollision(ProtoEntities.SKELETAL_PTEROSAUR.get().getSpawnAABB(x + 0.5, y, z + 0.5))) {
+                    ProtoEntities.SKELETAL_PTEROSAUR.get().spawn(level, pos, MobSpawnType.EVENT);
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * 调试入口：无视剧情与收集期限制，立刻按「第 5 波」规格放出一波（6 傀儡 + 2 翼龙）。
+     *
+     * @return 实际生成数量（翼龙找不到空中落点时会少几只）
+     */
+    public static int debugWave(ServerLevel level, ServerPlayer player) {
+        AABB box = AABB.ofSize(player.position(), 160.0, 160.0, 160.0);
+        int before = level.getEntitiesOfClass(UndeadPuppet.class, box).size()
+                + level.getEntitiesOfClass(SkeletalPterosaur.class, box).size();
+        spawnAroundPlayer(level, player);
+        spawnPterosaurs(level, player);
+        int after = level.getEntitiesOfClass(UndeadPuppet.class, box).size()
+                + level.getEntitiesOfClass(SkeletalPterosaur.class, box).size();
+        return after - before;
     }
 
     /** 在玩家刷怪带内随机取环形位置，用高度图找地表并校验站立空间。 */

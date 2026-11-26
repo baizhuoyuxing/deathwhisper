@@ -4,6 +4,7 @@ import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.invasion.UndeadPuppet;
 import com.lrpe.magiccloak.undead.BlackguardTitan;
 import com.lrpe.magiccloak.undead.Necromancer;
+import com.lrpe.magiccloak.undead.SkeletalPterosaur;
 import com.lrpe.magiccloak.undead.WraithArcher;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,6 +22,7 @@ public class ProtoEntityModEvents {
     public static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(ProtoEntities.UNDEAD_PUPPET.get(), UndeadPuppet.createAttributes().build());
         event.put(ProtoEntities.WRAITH_ARCHER.get(), WraithArcher.createAttributes().build());
+        event.put(ProtoEntities.SKELETAL_PTEROSAUR.get(), SkeletalPterosaur.createAttributes().build());
         event.put(ProtoEntities.BLACKGUARD_TITAN.get(), BlackguardTitan.createAttributes().build());
         event.put(ProtoEntities.NECROMANCER.get(), Necromancer.createAttributes().build());
     }

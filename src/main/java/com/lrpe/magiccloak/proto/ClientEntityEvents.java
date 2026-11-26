@@ -5,12 +5,14 @@ import com.lrpe.magiccloak.client.ModModelLayers;
 import com.lrpe.magiccloak.client.model.BlackguardTitanModel;
 import com.lrpe.magiccloak.client.model.NecromancerModel;
 import com.lrpe.magiccloak.client.model.PuppetModel;
+import com.lrpe.magiccloak.client.model.SkeletalPterosaurModel;
 import com.lrpe.magiccloak.client.model.SoulShardModel;
 import com.lrpe.magiccloak.client.model.WraithArcherModel;
 import com.lrpe.magiccloak.client.renderer.BlackguardTitanRenderer;
 import com.lrpe.magiccloak.client.renderer.NecromancerRenderer;
 import com.lrpe.magiccloak.client.renderer.PuppetRenderer;
 import com.lrpe.magiccloak.client.renderer.SoulFireArrowRenderer;
+import com.lrpe.magiccloak.client.renderer.SkeletalPterosaurRenderer;
 import com.lrpe.magiccloak.client.renderer.SoulShardRenderer;
 import com.lrpe.magiccloak.client.renderer.WraithArcherRenderer;
 import com.lrpe.magiccloak.invasion.RealmPortalRenderer;
@@ -35,6 +37,7 @@ public class ClientEntityEvents {
         event.registerLayerDefinition(ModModelLayers.WRAITH_ARCHER, WraithArcherModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.BLACKGUARD_TITAN, BlackguardTitanModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.NECROMANCER, NecromancerModel::createBodyLayer);
+        event.registerLayerDefinition(ModModelLayers.SKELETAL_PTEROSAUR, SkeletalPterosaurModel::createBodyLayer);
         event.registerLayerDefinition(ModModelLayers.SOUL_SHARD, SoulShardModel::createBodyLayer);
     }
 
@@ -44,6 +47,7 @@ public class ClientEntityEvents {
         event.registerEntityRenderer(ProtoEntities.WRAITH_ARCHER.get(), WraithArcherRenderer::new);
         event.registerEntityRenderer(ProtoEntities.BLACKGUARD_TITAN.get(), BlackguardTitanRenderer::new);
         event.registerEntityRenderer(ProtoEntities.NECROMANCER.get(), NecromancerRenderer::new);
+        event.registerEntityRenderer(ProtoEntities.SKELETAL_PTEROSAUR.get(), SkeletalPterosaurRenderer::new);
         event.registerEntityRenderer(ProtoEntities.SOUL_SHARD.get(), SoulShardRenderer::new);
         event.registerEntityRenderer(ProtoEntities.SOUL_FIRE_ARROW.get(), SoulFireArrowRenderer::new);
         event.registerEntityRenderer(ProtoEntities.SOUL_PORTAL.get(), SoulPortalRenderer::new);

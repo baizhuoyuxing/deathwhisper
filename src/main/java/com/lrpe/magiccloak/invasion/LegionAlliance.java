@@ -2,6 +2,7 @@ package com.lrpe.magiccloak.invasion;
 
 import com.lrpe.magiccloak.undead.BlackguardTitan;
 import com.lrpe.magiccloak.undead.Necromancer;
+import com.lrpe.magiccloak.undead.SkeletalPterosaur;
 import com.lrpe.magiccloak.undead.WraithArcher;
 import net.minecraft.world.entity.Entity;
 
@@ -22,7 +23,8 @@ public final class LegionAlliance {
         return entity instanceof UndeadPuppet
                 || entity instanceof WraithArcher
                 || entity instanceof BlackguardTitan
-                || entity instanceof Necromancer;
+                || entity instanceof Necromancer
+                || entity instanceof SkeletalPterosaur;
     }
 
     /** 该实体是否是自身以外的军团盟友。 */
