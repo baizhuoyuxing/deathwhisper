@@ -6,6 +6,7 @@ import com.lrpe.magiccloak.client.model.SkeletalPterosaurModel;
 import com.lrpe.magiccloak.undead.SkeletalPterosaur;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -24,6 +25,14 @@ public class SkeletalPterosaurRenderer extends MobRenderer<SkeletalPterosaur, Sk
 
     public SkeletalPterosaurRenderer(EntityRendererProvider.Context context) {
         super(context, new SkeletalPterosaurModel(context.bakeLayer(ModModelLayers.SKELETAL_PTEROSAUR)), 0.7F);
+    }
+
+    @Override
+    public void render(SkeletalPterosaur entity, float entityYaw, float partialTick,
+                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        // 啄击 tick 在服务端 20Hz 更新，这里按帧插值，避免攻击动作跳帧。
+        this.model.renderStrikeProgress = entity.getStrikeProgress(partialTick);
+        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
     @Override

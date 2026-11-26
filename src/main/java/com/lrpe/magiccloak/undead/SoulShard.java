@@ -13,9 +13,9 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
- * 游魂射手投掷的「灵魂碎片」：小型抛物线投掷物，命中造成伤害并附加短暂减速。
+ * 游魂射手发射的「灵魂碎片」：直线飞行的无重力魂火，命中造成伤害并附加短暂减速。
  *
- * <p>继承 {@link ThrowableProjectile} 复用其飞行、重力与命中判定；不依赖物品承载，
+ * <p>继承 {@link ThrowableProjectile} 复用其飞行与命中判定，但构造时关闭重力；不依赖物品承载，
  * 故提供空的同步数据定义。外观为自定义小立方体，由 {@link SoulShardRenderer} 渲染。
  */
 public class SoulShard extends ThrowableProjectile {
@@ -26,12 +26,20 @@ public class SoulShard extends ThrowableProjectile {
     /** 命中后减速持续时间（tick）：3 秒。 */
     public static final int SLOW_DURATION = 60;
 
+    /** 未命中时的最长存活时间（tick）：10 秒，防止直线飞行的魂火永不消失。 */
+    private static final int MAX_LIFE = 200;
+
+    private int lifeTicks;
+
     public SoulShard(EntityType<? extends SoulShard> type, Level level) {
         super(type, level);
+        // 直线魂火：不吃重力下坠。
+        this.setNoGravity(true);
     }
 
     public SoulShard(Level level, LivingEntity shooter) {
         super(ProtoEntities.SOUL_SHARD.get(), shooter, level);
+        this.setNoGravity(true);
     }
 
     @Override
@@ -64,6 +72,12 @@ public class SoulShard extends ThrowableProjectile {
     @Override
     public void tick() {
         super.tick();
+        if (!this.level().isClientSide) {
+            if (++this.lifeTicks >= MAX_LIFE) {
+                this.discard();
+                return;
+            }
+        }
         if (this.level().isClientSide) {
             for (int i = 0; i < 2; i++) {
                 this.level().addParticle(

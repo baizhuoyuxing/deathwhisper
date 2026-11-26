@@ -36,15 +36,21 @@ import net.minecraft.world.level.Level;
  */
 public class WraithArcher extends Monster implements RangedAttackMob {
 
-    /** 抬手蓄力时长（tick）：1.4 秒。 */
-    public static final int CAST_DURATION = 28;
+    /** 整套射击动画时长（tick）：作者 shoot 片段长 3.0 秒。 */
+    public static final int CAST_DURATION = 60;
+
+    /** 撒弦出手点（从起手经过的 tick）：shoot 关键帧在 2.3~2.37 秒撒弦。 */
+    public static final int RELEASE_AT_TICK = 47;
 
     /** 同步给客户端的剩余蓄力 tick，供模型驱动抬手动画。 */
     private static final EntityDataAccessor<Integer> DATA_CAST_TICKS =
             SynchedEntityData.defineId(WraithArcher.class, EntityDataSerializers.INT);
 
-    /** 蓄力期间锁定的目标；蓄力结束才真正射出。 */
+    /** 蓄力期间锁定的目标；到撒弦点才真正射出。 */
     private LivingEntity pendingTarget;
+
+    /** 本次射击是否已经在撒弦点出手，避免重复生成投射物。 */
+    private boolean shotFired;
 
     public WraithArcher(EntityType<? extends WraithArcher> type, Level level) {
         super(type, level);
@@ -144,6 +150,7 @@ public class WraithArcher extends Monster implements RangedAttackMob {
         }
         this.entityData.set(DATA_CAST_TICKS, CAST_DURATION);
         this.pendingTarget = target;
+        this.shotFired = false;
         this.getNavigation().stop();
         this.setTarget(target);
     }
@@ -154,31 +161,39 @@ public class WraithArcher extends Monster implements RangedAttackMob {
         if (this.level().isClientSide || !this.isCasting()) {
             return;
         }
-        // 蓄力期间站定，只保留朝向
+        // 射击动画期间站定，只保留朝向
         this.getNavigation().stop();
         int remain = this.getCastTicks() - 1;
         this.entityData.set(DATA_CAST_TICKS, remain);
-        if (remain <= 0) {
+
+        int elapsed = CAST_DURATION - remain;
+        if (!this.shotFired && elapsed >= RELEASE_AT_TICK) {
+            this.shotFired = true;
             this.releaseShard();
+        }
+
+        // 等作者收弓动作播完再结束状态
+        if (remain <= 0) {
+            this.pendingTarget = null;
+            this.shotFired = false;
+            this.entityData.set(DATA_CAST_TICKS, 0);
         }
     }
 
-    /** 抬手结束，向锁定目标掷出魂火。 */
+    /** 撒弦点向锁定目标掷出魂火；不打断剩余收弓动画。 */
     private void releaseShard() {
         LivingEntity target = this.pendingTarget;
-        this.pendingTarget = null;
-        this.entityData.set(DATA_CAST_TICKS, 0);
         if (target == null || !target.isAlive()) {
             return;
         }
 
         SoulShard shard = new SoulShard(this.level(), this);
         double dx = target.getX() - this.getX();
-        double dy = target.getY(0.3333333333333333) - shard.getY();
+        // 直指目标身体中心；魂火本身无重力，不再做抛物线抬升。
+        double dy = target.getY(0.5) - shard.getY();
         double dz = target.getZ() - this.getZ();
-        double horiz = Math.sqrt(dx * dx + dz * dz);
-        // 速度 1.6、散射 6.0；按水平距离补偿抛物线高度
-        shard.shoot(dx, dy + horiz * 0.2, dz, 1.6F, 6.0F);
+        // 速度 1.6、散射 6.0
+        shard.shoot(dx, dy, dz, 1.6F, 6.0F);
         this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F,
                 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
         this.level().addFreshEntity(shard);

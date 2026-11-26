@@ -162,6 +162,9 @@ public class SkeletalPterosaurModel extends HierarchicalModel<SkeletalPterosaur>
     /** 平滑后的叼抓幅度 0..1。 */
     private float grabBlend;
 
+    /** 渲染器每帧写入的插值啄击进度；<0 时退回 20Hz 实体进度。 */
+    public float renderStrikeProgress = -1.0F;
+
     public SkeletalPterosaurModel(ModelPart root) {
         this.root = root;
         this.chest = this.root.getChild("chest");
@@ -578,8 +581,9 @@ public class SkeletalPterosaurModel extends HierarchicalModel<SkeletalPterosaur>
         legShinL.xRot -= swing * 0.6F;
         legShinR.xRot += swing * 0.6F;
 
-        // 5) 俯身啄击
-        float strike = entity.getStrikeProgress();
+        // 5) 俯身啄击（优先使用渲染端帧间插值进度）
+        float strike = this.renderStrikeProgress >= 0.0F
+                ? this.renderStrikeProgress : entity.getStrikeProgress();
         if (strike > 0.0F) {
             float curve = Mth.sin(strike * (float) Math.PI);
             blendTo(POSE_STRIKE, curve);

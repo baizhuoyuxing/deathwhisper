@@ -55,8 +55,8 @@ public class UndeadPuppet extends Zombie {
                 .add(Attributes.MAX_HEALTH, 30.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.4)
                 .add(Attributes.ATTACK_DAMAGE, 4.0)
-                // 索敌半径压到 3 格：只打贴脸的目标（翼龙送到脚边的猎物仍由 setTarget 强锁）
-                .add(Attributes.FOLLOW_RANGE, 3.0)
+                // 索敌半径 5 格：只打近身目标（翼龙送到脚边的猎物仍由 setTarget 强锁）
+                .add(Attributes.FOLLOW_RANGE, 5.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.2)
                 .add(Attributes.SPAWN_REINFORCEMENTS_CHANCE, 0.0);
     }
@@ -65,6 +65,12 @@ public class UndeadPuppet extends Zombie {
     @Override
     protected int getBaseExperienceReward() {
         return 6;
+    }
+
+    /** 作者 attack 动画时长 1.4 秒，对应 28 tick；让近战挥击完整播完。 */
+    @Override
+    public int getCurrentSwingDuration() {
+        return 28;
     }
 
     /** 专属待机声：腐骸的低沉喘息。 */
