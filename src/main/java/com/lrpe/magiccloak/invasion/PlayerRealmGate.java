@@ -84,24 +84,28 @@ public final class PlayerRealmGate {
 
         // 落点沿 z 方向错开 LANDING_OFFSET，避免落地即被反向传送
         int landShift = (int) Math.floor(0.5 + RealmPortalEntity.LANDING_OFFSET);
-        double landZ = 0.5 + RealmPortalEntity.LANDING_OFFSET;
         double backY = RealmPortalEntity.surfaceY(overworld, gx, gz + landShift);
-        double realmGateY = RealmPortalEntity.surfaceY(realm, 0, 0);
-        double realmLandY = RealmPortalEntity.surfaceY(realm, 0, landShift);
+
+        // 领域侧门固定在王座厅以北的前广场（与入侵门同一落点），不贴在厅门口
+        int ax = ArenaBuilder.ARRIVAL_GATE_X;
+        int az = ArenaBuilder.ARRIVAL_GATE_Z;
+        double arrivalLandZ = az + 0.5 + RealmPortalEntity.LANDING_OFFSET;
+        double realmGateY = RealmPortalEntity.surfaceY(realm, ax, az);
+        double realmLandY = RealmPortalEntity.surfaceY(realm, ax, az + landShift);
 
         // 主世界侧：进入亡灵领域
         RealmPortalEntity overworldGate = new RealmPortalEntity(
                 ProtoEntities.REALM_PORTAL.get(), overworld, gx + 0.5, gy, gz + 0.5);
         overworldGate.configure(RealmPortalEntity.GATE_OVERWORLD, RealmDimensions.UNDEAD_REALM,
-                0.5, realmLandY, landZ);
+                ax + 0.5, realmLandY, arrivalLandZ);
         overworldGate.markPlayerMade(player.getUUID());
         overworld.addFreshEntity(overworldGate);
 
         // 领域侧：返回主世界，落点在门南侧、门体碰撞箱之外
         RealmPortalEntity realmGate = new RealmPortalEntity(
-                ProtoEntities.REALM_PORTAL.get(), realm, 0.5, realmGateY, 0.5);
+                ProtoEntities.REALM_PORTAL.get(), realm, ax + 0.5, realmGateY, az + 0.5);
         realmGate.configure(RealmPortalEntity.GATE_REALM, Level.OVERWORLD,
-                gx + 0.5, backY, gz + landZ);
+                gx + 0.5, backY, gz + 0.5 + RealmPortalEntity.LANDING_OFFSET);
         realmGate.markPlayerMade(player.getUUID());
         realm.addFreshEntity(realmGate);
 

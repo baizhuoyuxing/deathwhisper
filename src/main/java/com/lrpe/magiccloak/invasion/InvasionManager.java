@@ -148,24 +148,32 @@ public class InvasionManager {
             return null;
         }
 
-        // 亡灵领域门位置 (0,0)；进入落点 y 取自实际落点列 (0, landShift)
-        double realmGateY = RealmPortalEntity.surfaceY(realm, 0, 0);
-        double realmLandY = RealmPortalEntity.surfaceY(realm, 0, landShift);
+        // 先确保王座厅与北侧前广场已经整平（已生成则幂等跳过），否则门的高度可能取在沙丘上
+        ArenaBuilder.ensureBuilt(realm, SoulInvasionState.get(overworld));
 
-        // 主世界门：进入亡灵领域，落点 (0.5, realmLandY, landZ)
+        // 领域侧门放在王座厅以北的前广场，而不是 z=0 的厅门口；落点在门南侧
+        int ax = ArenaBuilder.ARRIVAL_GATE_X;
+        int az = ArenaBuilder.ARRIVAL_GATE_Z;
+        double arrivalLandZ = az + 0.5 + RealmPortalEntity.LANDING_OFFSET;
+
+        // 进入落点 y 取自实际落点列 (ax, az+landShift)
+        double realmGateY = RealmPortalEntity.surfaceY(realm, ax, az);
+        double realmLandY = RealmPortalEntity.surfaceY(realm, ax, az + landShift);
+
+        // 主世界门：进入亡灵领域，落点 (ax+0.5, realmLandY, arrivalLandZ)
         RealmPortalEntity overworldGate = new RealmPortalEntity(
                 ProtoEntities.REALM_PORTAL.get(), overworld,
                 gx + 0.5, gy, gz + 0.5);
         overworldGate.configure(
                 RealmPortalEntity.GATE_OVERWORLD,
                 RealmDimensions.UNDEAD_REALM,
-                0.5, realmLandY, landZ);
+                ax + 0.5, realmLandY, arrivalLandZ);
         overworld.addFreshEntity(overworldGate);
 
         // 领域门：返回主世界，落点 (gx+0.5, backY, gz+landZ)
         RealmPortalEntity realmGate = new RealmPortalEntity(
                 ProtoEntities.REALM_PORTAL.get(), realm,
-                0.5, realmGateY, 0.5);
+                ax + 0.5, realmGateY, az + 0.5);
         realmGate.configure(
                 RealmPortalEntity.GATE_REALM,
                 net.minecraft.world.level.Level.OVERWORLD,

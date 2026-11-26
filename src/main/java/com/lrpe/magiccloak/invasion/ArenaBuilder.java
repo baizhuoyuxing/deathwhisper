@@ -29,9 +29,19 @@ public final class ArenaBuilder {
     public static final ResourceLocation HALL_ID =
             ResourceLocation.fromNamespaceAndPath("magiccloak", "undead_stronghold/throne_hall");
 
-    /** 结构西北角的世界坐标：结构 x −30…30、z 0…64 正好落在入口门 (0,0) 正前方。 */
+    /**
+     * 王座厅结构西北角的世界坐标：结构 x −30…30、z 0…64，王座在 z≈52。
+     * 入口立面位于 z=0 一侧；玩家落点与返回门放在厅北的前广场上，不直接贴在门口。
+     */
     public static final int ORIGIN_X = -30;
     public static final int ORIGIN_Z = 0;
+
+    /** 进场前广场向北整平到的 z：在结构 footprint（z≥0）之外额外铺出的一段空地。 */
+    public static final int FORECOURT_Z = -32;
+
+    /** 领域侧返回门的固定方块 x/z；玩家从主世界进入后落在门南侧 LANDING_OFFSET 处，再步行到 z=0 的厅门。 */
+    public static final int ARRIVAL_GATE_X = 0;
+    public static final int ARRIVAL_GATE_Z = -28;
 
     /** 收束门基点：台前 2 格，保证 48 格吸取半径罩得住整个厅。 */
     public static final int COLLAPSE_Z = 44;
@@ -63,7 +73,11 @@ public final class ArenaBuilder {
         Vec3i size = template.getSize();
         LOGGER.info("[Arena] 模板尺寸 {}", size);
 
-        int baseY = flatten(realm, ORIGIN_X, ORIGIN_Z, size.getX(), size.getZ());
+        // 整平区在结构 z=0…64 之外向北延伸到 FORECOURT_Z，铺出进场前广场；
+        // 结构本身仍从 ORIGIN_Z=0 放置，Boss 落点、收束门等内部对齐坐标保持不变。
+        int flatZ0 = FORECOURT_Z;
+        int flatSizeZ = (ORIGIN_Z + size.getZ()) - FORECOURT_Z;
+        int baseY = flatten(realm, ORIGIN_X, flatZ0, size.getX(), flatSizeZ);
 
         BlockPos origin = new BlockPos(ORIGIN_X, baseY, ORIGIN_Z);
         LOGGER.info("[Arena] 台基 y={}，结构原点 {}", baseY, origin);
