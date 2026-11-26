@@ -4,6 +4,7 @@ import com.lrpe.magiccloak.realm.RealmDimensions;
 import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.proto.ProtoItems;
 import com.lrpe.magiccloak.undead.BlackguardTitan;
+import com.lrpe.magiccloak.undead.SkeletalPterosaur;
 import com.lrpe.magiccloak.undead.WraithArcher;
 import com.mojang.logging.LogUtils;
 import java.util.List;
@@ -34,8 +35,8 @@ public final class EndingSequence {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** 首领倒下后到第一句台词的间隔（60 tick = 3 秒，留出战斗余韵）。 */
-    private static final int FIRST_LINE_DELAY = 60;
+    /** 首领倒下后到第一句台词的间隔（50 tick = 2.5 秒，留出战斗余韵）。 */
+    private static final int FIRST_LINE_DELAY = 50;
     /** 台词之间的间隔（60 tick = 3 秒）。 */
     private static final int LINE_INTERVAL = 60;
     /** 最后一句台词播完后，再等多久开始推门（60 tick = 3 秒）。 */
@@ -47,7 +48,10 @@ public final class EndingSequence {
             "magiccloak.ending.line2",
             "magiccloak.ending.line3",
             "magiccloak.ending.line4",
-            "magiccloak.ending.line5");
+            "magiccloak.ending.line5",
+            "magiccloak.ending.line6",
+            "magiccloak.ending.line7",
+            "magiccloak.ending.line8");
 
     /** 荒原整片区域的检索框（世界边界 1000×1000，这里留足余量）。 */
     private static final AABB REALM_AREA = new AABB(-1000.0, -256.0, -1000.0, 1000.0, 512.0, 1000.0);
@@ -60,14 +64,12 @@ public final class EndingSequence {
         MinecraftServer server = anyLevel.getServer();
         SoulInvasionState.get(server.overworld()).finish();
 
-        // 首领倒下即刻清场：主世界残留的入侵潮、领域里的守卫一并抹掉。
-        // 注意 must 遍历所有维度——首领死在领域里时 anyLevel 只有领域，
-        // 只清 anyLevel 会漏掉主世界那一整批入侵亡灵。
-        for (ServerLevel level : server.getAllLevels()) {
-            int removed = clearUndead(level);
-            LOGGER.info("[Ending] 清场 {} → 移除模组亡灵 {} 只", level.dimension().location(), removed);
-        }
-        // 主世界的入侵门当场关掉；领域侧的返回门留着，等演出收束时吞人
+        // 首领倒下即刻清场：只清主世界的入侵潮。
+        // 亡灵领域（死寂荒原）里的小怪保留，作为通关后仍可探索/刷取的区域；
+        // 领域侧的返回门也留着，等演出收束时吞人。
+        int removed = clearUndead(server.overworld());
+        LOGGER.info("[Ending] 主世界清场 → 移除模组亡灵 {} 只（亡灵领域保留）", removed);
+        // 主世界的入侵门当场关掉
         int closed = discardGates(server, RealmPortalEntity.GATE_OVERWORLD);
         LOGGER.info("[Ending] 关闭主世界入侵门 {} 道", closed);
 
@@ -85,22 +87,35 @@ public final class EndingSequence {
         InvasionAnnouncer.schedule(server, cleanupDelay, () -> finalCleanup(server));
     }
 
-    /** 强制收尾：所有维度清亡灵、抹掉所有入侵门。 */
+    /** 强制收尾：只兜底清主世界的亡灵、抹掉所有入侵门；亡灵领域的怪保留。 */
     private static void finalCleanup(MinecraftServer server) {
-        for (ServerLevel level : server.getAllLevels()) {
-            int removed = clearUndead(level);
-            if (removed > 0) {
-                LOGGER.info("[Ending] 兜底清场 {} → 移除 {} 只", level.dimension().location(), removed);
-            }
+        int removed = clearUndead(server.overworld());
+        if (removed > 0) {
+            LOGGER.info("[Ending] 兜底清场主世界 → 移除 {} 只", removed);
         }
         int closed = discardGates(server, -1);
         LOGGER.info("[Ending] 兜底抹门 {} 道", closed);
     }
 
+    /**
+     * 调试用：只重放首领遗言与落幕旁白，不改入侵状态、不动传送门。
+     *
+     * <p>供 {@code /magiccloak ending} 调起，方便在不重打首领的前提下校对台词排版。
+     */
+    public static void replayLinesOnly(MinecraftServer server) {
+        for (int i = 0; i < LINES.size(); i++) {
+            String key = LINES.get(i);
+            InvasionAnnouncer.schedule(server, FIRST_LINE_DELAY + i * LINE_INTERVAL,
+                    () -> broadcastLine(server, key));
+        }
+        InvasionAnnouncer.schedule(server, FIRST_LINE_DELAY + LINES.size() * LINE_INTERVAL, () -> {
+            broadcastStyled(server, "magiccloak.ending.epilogue", ChatFormatting.GRAY, ChatFormatting.ITALIC);
+            broadcastStyled(server, "magiccloak.ending.hint", ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC);
+        });
+    }
+
     private static void broadcastLine(MinecraftServer server, String key) {
-        Component line = Component.translatable(key)
-                .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC);
-        server.getPlayerList().broadcastSystemMessage(line, false);
+        broadcastStyled(server, key, ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC);
     }
 
     /** 让领域侧的返回门挪到台前 (0,44) 并开始放大。 */
@@ -143,19 +158,29 @@ public final class EndingSequence {
             for (ServerPlayer player : realm.getPlayers(ServerPlayer::isAlive)) {
                 teleportOut(player, overworld, spawn.getX() + 0.5, y, spawn.getZ() + 0.5);
             }
-            clearUndead(realm);
+            // 亡灵领域的小怪保留，只抹门
             discardGates(server, -1);
         });
     }
 
-    /** 传送门吞完玩家之后的收尾：捞回奖励、清场、抹门。 */
+    /** 传送门吞完玩家之后的收尾：捞回奖励、清主世界残怪、抹门，并补上落幕旁白。 */
     static void onSwallowed(ServerLevel realmLevel) {
         rescueSword(realmLevel);
         MinecraftServer server = realmLevel.getServer();
-        for (ServerLevel level : server.getAllLevels()) {
-            clearUndead(level);
-        }
+        // 只清主世界；亡灵领域的怪保留给通关后的自由探索/刷取
+        clearUndead(server.overworld());
         LOGGER.info("[Ending] 吞噬完成，抹门 {} 道", discardGates(server, -1));
+
+        // 落幕：先旁白，再留一拍给提示，避免两行同时刷屏
+        broadcastStyled(server, "magiccloak.ending.epilogue", ChatFormatting.GRAY, ChatFormatting.ITALIC);
+        InvasionAnnouncer.schedule(server, 60, () -> broadcastStyled(
+                server, "magiccloak.ending.hint", ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+    }
+
+    /** 以指定样式向全服广播一条语言键文本。 */
+    private static void broadcastStyled(MinecraftServer server, String key, ChatFormatting... styles) {
+        Component line = Component.translatable(key).withStyle(styles);
+        server.getPlayerList().broadcastSystemMessage(line, false);
     }
 
     /** 把落在荒原里的诛王剑收进玩家背包，避免剧情传送把唯一奖励留在关掉的维度里。 */
@@ -186,12 +211,13 @@ public final class EndingSequence {
         }
     }
 
-    /** 清掉指定维度里剩余的本模组亡灵，返回清掉的数量。 */
+    /** 清掉指定维度里剩余的入侵亡灵（含翼龙），返回清掉的数量。 */
     private static int clearUndead(ServerLevel level) {
         List<Entity> undead = level.getEntitiesOfClass(Entity.class, REALM_AREA,
                 entity -> entity instanceof UndeadPuppet
                         || entity instanceof WraithArcher
-                        || entity instanceof BlackguardTitan);
+                        || entity instanceof BlackguardTitan
+                        || entity instanceof SkeletalPterosaur);
         for (Entity entity : undead) {
             entity.discard();
         }

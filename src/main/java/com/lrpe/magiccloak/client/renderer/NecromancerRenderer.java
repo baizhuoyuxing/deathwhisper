@@ -11,18 +11,18 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 亡灵法师渲染器：绑定 {@link NecromancerModel} 与独立纹理。
+ * 亡灵法师渲染器：绑定 {@link NecromancerModel}（lich）与独立纹理。
  *
- * <p>模型按网格化三视图逐格复刻，高 58 unit（约 3.6 格），与碰撞箱 1.0×3.6 一一对应，
- * 因此不再缩放；每帧把施法进度的平滑值写进模型。
+ * <p>lich 几何高 106 unit（约 6.6 格），碰撞箱为 1.0×3.6，因此整体缩放到 0.543，
+ * 使可见高度约 3.6 格与碰撞箱对齐；每帧把归一化施法进度写进模型。
  */
 public class NecromancerRenderer extends MobRenderer<Necromancer, NecromancerModel> {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             MagicCloak.MODID, "textures/entity/necromancer.png");
 
-    /** 1 unit = 1/16 格，模型 58 unit 恰好 3.625 格，与碰撞箱对齐。 */
-    private static final float MODEL_SCALE = 1.0F;
+    /** 106 unit × 0.543 / 16 ≈ 3.6 格，与碰撞箱对齐。 */
+    private static final float MODEL_SCALE = 0.543F;
 
     private float lastCastTicks = 0.0F;
     private int lastTickCount = -1;

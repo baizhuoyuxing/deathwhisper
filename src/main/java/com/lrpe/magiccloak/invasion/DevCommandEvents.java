@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * 开发者命令（需 OP/创造，权限等级 2）：
  * <ul>
  *   <li>{@code /magiccloak portal}：直接进入入侵期并在玩家当前位置建立主世界↔亡灵领域配对传送门，
- *       用于跳过漫长的自然取魂过程（自然触发需 6000 次取魂），验证传送门双向往返。</li>
+ *       用于跳过漫长的自然取魂过程（自然触发需 3000 点摄魂），验证传送门双向往返。</li>
  *   <li>{@code /magiccloak reset}：把状态机拉回收集期、进度清零。</li>
  *   <li>{@code /magiccloak soul <n>}：把摄魂进度直接设成 n（必须低于阈值），用于验证 HUD 进度条。</li>
  *   <li>{@code /magiccloak arena}：强制重建亡灵领域里的王座厅（老存档里已经生成过首领时靠它补建）。</li>
@@ -110,6 +110,17 @@ public class DevCommandEvents {
                             new BossBannerPayload(InvasionManager.BANNER_KEY, 240));
                     context.getSource().sendSuccess(
                             () -> Component.literal("已播放大字（12 秒，仅自己可见）"),
+                            false);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
+        // 调试：只重放首领遗言与落幕旁白，不改入侵状态（用于校对台词）
+        root.then(Commands.literal("ending")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    EndingSequence.replayLinesOnly(context.getSource().getServer());
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("开始重放结局台词（不影响入侵状态）"),
                             false);
                     return Command.SINGLE_SUCCESS;
                 }));

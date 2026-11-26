@@ -19,20 +19,28 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.Level;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
- * 阶段 0 验证：自定义物品（非原版 WRITTEN_BOOK）携带 {@link WrittenBookContent}，
+ * 自定义物品（非原版 WRITTEN_BOOK）携带 {@link WrittenBookContent}，
  * 右键时由服务端手动发送 {@link ClientboundOpenBookPacket} 打开翻页界面。
  *
- * <p>背景：ServerPlayer.openItemGui 硬编码只对 Items.WRITTEN_BOOK 发包；
- * 而客户端 BookViewScreen.BookAccess.fromItem 只看 WRITTEN_BOOK_CONTENT 组件、不看物品类型，
- * 因此自定义物品 + 手动发包即可正常打开。
+ * <p>内页全部走 {@link Component#translatable} 的 key，随客户端语言切换；
+ * 书名与作者在 {@link WrittenBookContent} 里是纯字符串、不吃 lang，故写成中英双语。
  *
- * <p>本地化：内页全部走 {@link Component#translatable} 的 key，随客户端语言切换；
- * 书名与作者在 {@link WrittenBookContent} 里是纯字符串、不吃 lang，所以写成中英双语。
+ * <p>每次右键都会用最新 lang 重建内容并写回手持物品，使旧存档中已固化的书也能更新。
  */
 public class ForbiddenBookProto extends Item {
+
+    /** 正文总页数（page1 为无标题扉页，第 2 页起带章节标题）。 */
+    private static final int PAGE_COUNT = 18;
+    private static final Set<Integer> TITLED_PAGES =
+            IntStream.rangeClosed(2, PAGE_COUNT).boxed().collect(Collectors.toUnmodifiableSet());
+
     public ForbiddenBookProto(Properties properties) {
         super(properties);
     }
@@ -42,6 +50,11 @@ public class ForbiddenBookProto extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
                 && level instanceof ServerLevel serverLevel) {
+
+            // 用当前版本的文本刷新这本书（旧物品 NBT 中固化的是成书时的内容）
+            stack.set(DataComponents.WRITTEN_BOOK_CONTENT, createContent());
+            serverPlayer.inventoryMenu.broadcastChanges();
+
             // 通关后：下蹲右键开关通往亡灵领域的门（未通关时仍然是翻书）
             if (player.isShiftKeyDown() && PlayerRealmGate.handle(serverLevel, serverPlayer)) {
                 return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -78,52 +91,31 @@ public class ForbiddenBookProto extends Item {
         return Filterable.passThrough(component);
     }
 
-    /** 构造带完整故事的《亡语残卷》。 */
-    public static ItemStack createBook() {
-        List<Filterable<Component>> pages = List.of(
-                // 第 1 页 · 扉页
-                page(line("book.magiccloak.page1", ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)),
-
-                // 第 2 页 · 四法师的时代
-                page(Component.empty()
-                        .append(heading("book.magiccloak.page2.title"))
-                        .append(body("book.magiccloak.page2"))),
-
-                // 第 3 页 · 裂缝
-                page(Component.empty()
-                        .append(heading("book.magiccloak.page3.title"))
-                        .append(body("book.magiccloak.page3"))),
-
-                // 第 4 页 · 实力悬殊
-                page(Component.empty()
-                        .append(heading("book.magiccloak.page4.title"))
-                        .append(body("book.magiccloak.page4"))),
-
-                // 第 5 页 · 牺牲与封印
-                page(Component.empty()
-                        .append(heading("book.magiccloak.page5.title"))
-                        .append(body("book.magiccloak.page5"))),
-
-                // 第 6 页 · 灵核心
-                page(Component.empty()
-                        .append(heading("book.magiccloak.page6.title"))
-                        .append(body("book.magiccloak.page6"))),
-
-                // 第 7 页 · 复苏
-                page(Component.empty()
-                        .append(heading("book.magiccloak.page7.title"))
-                        .append(body("book.magiccloak.page7"))),
-
-                // 第 8 页 · 使命
-                page(line("book.magiccloak.page8", ChatFormatting.GOLD))
-        );
+    /** 按当前 lang 构建全部书页。 */
+    private static WrittenBookContent createContent() {
+        List<Filterable<Component>> pages = new ArrayList<>();
+        for (int i = 1; i <= PAGE_COUNT; i++) {
+            String bodyKey = "book.magiccloak.page" + i;
+            if (TITLED_PAGES.contains(i)) {
+                pages.add(page(Component.empty()
+                        .append(heading(bodyKey + ".title"))
+                        .append(body(bodyKey))));
+            } else {
+                // 扉页：紫色斜体
+                pages.add(page(line(bodyKey, ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC)));
+            }
+        }
 
         // 书名与作者是纯字符串，无法走 lang，故写成中英双语
-        WrittenBookContent content = new WrittenBookContent(
+        return new WrittenBookContent(
                 Filterable.passThrough("亡语残卷 / Soulwhisper Codex"),
                 "最后的守秘人 / The Last Keeper", 0, pages, true);
+    }
+
+    /** 构造带完整故事的《亡语残卷》。 */
+    public static ItemStack createBook() {
         ItemStack stack = new ItemStack(ProtoItems.FORBIDDEN_BOOK.get());
-        stack.set(DataComponents.WRITTEN_BOOK_CONTENT, content);
+        stack.set(DataComponents.WRITTEN_BOOK_CONTENT, createContent());
         return stack;
     }
 }

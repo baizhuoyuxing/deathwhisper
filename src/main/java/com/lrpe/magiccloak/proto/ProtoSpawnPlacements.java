@@ -1,6 +1,7 @@
 package com.lrpe.magiccloak.proto;
 
 import com.lrpe.magiccloak.MagicCloak;
+import com.lrpe.magiccloak.undead.SkeletalPterosaur;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -11,12 +12,9 @@ import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 /**
  * 给三只亡灵军团怪补上生成位置规则。
  *
- * <p>之前 biome 的 spawners 里配了 {@code magiccloak:undead_puppet}，但没注册
- * spawn placement，NeoForge 启动时会刷一条 ERROR —— 实际后果是该实体不受亮度、
- * 方块类型等任何限制，站在哪里都能刷。这里统一按原版怪物规则
- * （{@link Monster#checkMonsterSpawnRules}）来限制。
- *
- * <p>射手与黑铠目前没有 spawner 条目，但一并注册，免得以后加刷怪配置时又冒同一条告警。
+ * <p>四种亡灵（含飞行的骸骨翼龙）统一按原版怪物规则
+ * （{@link Monster#checkMonsterSpawnRules}）限制：ON_GROUND + 地表高度图。
+ * 翼龙落点取地表空气格，生成后可自行起飞。
  */
 @EventBusSubscriber(modid = MagicCloak.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class ProtoSpawnPlacements {
@@ -39,6 +37,13 @@ public class ProtoSpawnPlacements {
 
         event.register(
                 ProtoEntities.BLACKGUARD_TITAN.get(),
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+
+        event.register(
+                ProtoEntities.SKELETAL_PTEROSAUR.get(),
                 SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Monster::checkMonsterSpawnRules,

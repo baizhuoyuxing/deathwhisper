@@ -132,7 +132,7 @@ public class Necromancer extends Monster {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 320.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.28)
-                .add(Attributes.ATTACK_DAMAGE, 6.0)
+                .add(Attributes.ATTACK_DAMAGE, 4.0)
                 .add(Attributes.ARMOR, 10.0)
                 .add(Attributes.ARMOR_TOUGHNESS, 8.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)
@@ -290,11 +290,11 @@ public class Necromancer extends Monster {
         if (this.stage == Stage.THREE && this.waveCooldown <= 0 && distSqr < 64.0) {
             this.beginCast(30);
             NecromancerSpells.shockwave(this);
-            this.waveCooldown = 170;
+            this.waveCooldown = 260;
             return;
         }
 
-        // 阶段 2/3：召唤亡灵（2 傀儡 + 2 射手 + 1 黑铠）
+        // 阶段 2/3：召唤亡灵（2 只黑铠殓骸）
         if (this.stage != Stage.ONE && this.summonCooldown <= 0) {
             this.beginCast(40);
             NecromancerSpells.summon(this);
@@ -310,7 +310,7 @@ public class Necromancer extends Monster {
             this.gazePendingTicks = 40;
             this.gazeTarget = target;
             NecromancerSpells.deathGazeCharge(this, target);
-            this.gazeCooldown = 180;
+            this.gazeCooldown = 280;
             return;
         }
 
@@ -319,9 +319,9 @@ public class Necromancer extends Monster {
             this.beginCast(24);
             NecromancerSpells.shadowBolt(this, target);
             this.boltCooldown = switch (this.stage) {
-                case ONE -> 70;
-                case TWO -> 48;
-                case THREE -> 34;
+                case ONE -> 110;
+                case TWO -> 80;
+                case THREE -> 58;
             };
         }
     }

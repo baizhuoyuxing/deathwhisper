@@ -1,167 +1,131 @@
 package com.lrpe.magiccloak.client.model;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.lrpe.magiccloak.undead.BlackguardTitan;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
- * 黑铠殓骸的独立模型：铁傀儡式粗壮骨架，全身黑铁重甲。
+ * 黑铠殓骸（skeleton）模型：由桌面 `亡语/skeleton` 的 Bedrock geo 转换
+ * （23 骨 / 256x256 / 178 箱体）。
  *
- * <p>对照参考图：带双角与护鼻的头盔、覆盖双肩的带刺肩甲、分块胸甲与红色竖条、
- * 多段超长手臂与拳甲、短粗腿与膝盖甲，背部披风和旗杆破旗。
+ * <p>带完整腿骨的重甲骷髅：静止播 idle，移动按 limbSwing 相位混入 walk，
+ * 近战挥击时由渲染器写入的 swingProgress 0..1 驱动一次性 attack。
+ * 动画运行时从 `/assets/magiccloak/animations/blackguard_titan.animation.json` 采样。
  */
 public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
 
-    /**
-     * 由渲染器每帧写入的「插值后」挥击进度（0~1）。
-     *
-     * <p>{@code setupAnim} 拿不到 partialTick，直接用 {@code entity.attackAnim} 只有 20Hz，
-     * 一秒 20 帧的动作在 60FPS 下会顿成齿轮。渲染器在 render 里用
-     * {@code entity.getAttackAnim(partialTick)} 算好平滑值写进这里，模型只读它。
-     */
-    public float swingProgress = 0.0F;
+    private static final float DEG = Mth.DEG_TO_RAD;
+    private static final String ANIMATION_RESOURCE =
+            "/assets/magiccloak/animations/blackguard_titan.animation.json";
+
+    private static final Map<String, Clip> CLIPS = loadClips();
+
+    private static final class KeyFrame {
+        final float time;
+        final float[] value;
+
+        KeyFrame(float time, float[] value) {
+            this.time = time;
+            this.value = value;
+        }
+    }
+
+    private static final class Channel {
+        final List<KeyFrame> rotation = new ArrayList<>();
+        final List<KeyFrame> position = new ArrayList<>();
+    }
+
+    private static final class Clip {
+        float length;
+        boolean loop;
+        final Map<String, Channel> bones = new HashMap<>();
+    }
 
     private final ModelPart root;
+    private final ModelPart pelvis;
+    private final ModelPart lumbar;
+    private final ModelPart thoracic;
+    private final ModelPart chest;
+    private final ModelPart cage;
+    private final ModelPart neck;
     private final ModelPart head;
-    private final ModelPart body;
-    private final ModelPart rightArm;
-    private final ModelPart leftArm;
-    private final ModelPart rightLeg;
-    private final ModelPart leftLeg;
+    private final ModelPart jaw;
+    private final ModelPart arm_l;
+    private final ModelPart fore_l;
+    private final ModelPart hand_l;
+    private final ModelPart arm_r;
+    private final ModelPart fore_r;
+    private final ModelPart hand_r;
+    private final ModelPart leg_l;
+    private final ModelPart shin_l;
+    private final ModelPart foot_l;
+    private final ModelPart toe_l;
+    private final ModelPart leg_r;
+    private final ModelPart shin_r;
+    private final ModelPart foot_r;
+    private final ModelPart toe_r;
+
+    private static final String[] BONE_ORDER = {"root", "pelvis", "lumbar", "thoracic", "chest", "cage", "neck", "head", "jaw", "arm_l", "fore_l", "hand_l", "arm_r", "fore_r", "hand_r", "leg_l", "shin_l", "foot_l", "toe_l", "leg_r", "shin_r", "foot_r", "toe_r"};
+
+    private final ModelPart[] poseParts;
+    private final float[][] basePosition;
+    private final Map<String, Integer> boneIndex = new HashMap<>();
+
+    /** 渲染器每帧写入的插值挥击进度 0..1（{@code entity.getAttackAnim(partialTick)}）。 */
+    public float swingProgress;
 
     public BlackguardTitanModel(ModelPart root) {
         this.root = root;
-        this.head = root.getChild("head");
-        this.body = root.getChild("body");
-        this.rightArm = root.getChild("right_arm");
-        this.leftArm = root.getChild("left_arm");
-        this.rightLeg = root.getChild("right_leg");
-        this.leftLeg = root.getChild("left_leg");
-    }
+        this.pelvis = this.root.getChild("pelvis");
+        this.lumbar = pelvis.getChild("lumbar");
+        this.thoracic = lumbar.getChild("thoracic");
+        this.chest = thoracic.getChild("chest");
+        this.cage = chest.getChild("cage");
+        this.neck = chest.getChild("neck");
+        this.head = neck.getChild("head");
+        this.jaw = head.getChild("jaw");
+        this.arm_l = chest.getChild("arm_l");
+        this.fore_l = arm_l.getChild("fore_l");
+        this.hand_l = fore_l.getChild("hand_l");
+        this.arm_r = chest.getChild("arm_r");
+        this.fore_r = arm_r.getChild("fore_r");
+        this.hand_r = fore_r.getChild("hand_r");
+        this.leg_l = pelvis.getChild("leg_l");
+        this.shin_l = leg_l.getChild("shin_l");
+        this.foot_l = shin_l.getChild("foot_l");
+        this.toe_l = foot_l.getChild("toe_l");
+        this.leg_r = pelvis.getChild("leg_r");
+        this.shin_r = leg_r.getChild("shin_r");
+        this.foot_r = shin_r.getChild("foot_r");
+        this.toe_r = foot_r.getChild("toe_r");
 
-    public static LayerDefinition createBodyLayer() {
-        MeshDefinition mesh = new MeshDefinition();
-        PartDefinition root = mesh.getRoot();
-
-        // 头盔主甲 + 护鼻
-        PartDefinition head = root.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-4.0F, -12.0F, -5.5F, 8.0F, 10.0F, 8.0F)
-                        .texOffs(24, 0)
-                        .addBox(-1.0F, -5.0F, -7.5F, 2.0F, 4.0F, 2.0F),
-                PartPose.offset(0.0F, -7.0F, -2.0F));
-        // 头盔顶部双角
-        head.addOrReplaceChild("horn_l",
-                CubeListBuilder.create().texOffs(0, 84)
-                        .addBox(-3.5F, -14.0F, -3.0F, 2.0F, 2.0F, 2.0F),
-                PartPose.ZERO);
-        head.addOrReplaceChild("horn_r",
-                CubeListBuilder.create().texOffs(10, 84)
-                        .addBox(1.5F, -14.0F, -3.0F, 2.0F, 2.0F, 2.0F),
-                PartPose.ZERO);
-
-        // 胸甲主甲 + 腰腹外扩
-        PartDefinition body = root.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(0, 40)
-                        .addBox(-9.0F, -2.0F, -6.0F, 18.0F, 12.0F, 11.0F)
-                        .texOffs(0, 70)
-                        .addBox(-4.5F, 10.0F, -3.0F, 9.0F, 5.0F, 6.0F,
-                                new CubeDeformation(0.5F)),
-                PartPose.offset(0.0F, -7.0F, 0.0F));
-
-        // 胸前红色竖条
-        body.addOrReplaceChild("red_crest",
-                CubeListBuilder.create().texOffs(0, 100)
-                        .addBox(-1.0F, -2.0F, -6.5F, 2.0F, 10.0F, 1.0F),
-                PartPose.ZERO);
-        // 背部披风
-        body.addOrReplaceChild("cape",
-                CubeListBuilder.create().texOffs(82, 36)
-                        .addBox(-7.0F, -2.0F, 5.5F, 14.0F, 14.0F, 1.0F),
-                PartPose.ZERO);
-
-        // 双肩覆盖式肩甲
-        body.addOrReplaceChild("shoulder_l",
-                CubeListBuilder.create().texOffs(82, 0)
-                        .addBox(-13.0F, -4.0F, -5.0F, 7.0F, 6.0F, 9.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("shoulder_r",
-                CubeListBuilder.create().texOffs(82, 18)
-                        .addBox(6.0F, -4.0F, -5.0F, 7.0F, 6.0F, 9.0F),
-                PartPose.ZERO);
-        // 肩甲尖刺（每肩两枚）
-        body.addOrReplaceChild("spike_l1",
-                CubeListBuilder.create().texOffs(0, 90)
-                        .addBox(-12.0F, -7.0F, -2.0F, 2.0F, 3.0F, 2.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("spike_l2",
-                CubeListBuilder.create().texOffs(8, 90)
-                        .addBox(-9.0F, -7.0F, 2.0F, 2.0F, 3.0F, 2.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("spike_r1",
-                CubeListBuilder.create().texOffs(16, 90)
-                        .addBox(7.0F, -7.0F, -2.0F, 2.0F, 3.0F, 2.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("spike_r2",
-                CubeListBuilder.create().texOffs(24, 90)
-                        .addBox(10.0F, -7.0F, 2.0F, 2.0F, 3.0F, 2.0F),
-                PartPose.ZERO);
-
-        // 背部旗杆 + 破烂旗面
-        body.addOrReplaceChild("banner_pole",
-                CubeListBuilder.create().texOffs(82, 90)
-                        .addBox(4.0F, -6.0F, 5.0F, 1.0F, 18.0F, 1.0F),
-                PartPose.ZERO);
-        body.addOrReplaceChild("banner_cloth",
-                CubeListBuilder.create().texOffs(90, 90)
-                        .addBox(5.0F, -5.0F, 5.5F, 8.0F, 11.0F, 1.0F),
-                PartPose.ZERO);
-
-        // 右臂（超长）+ 拳甲
-        root.addOrReplaceChild("right_arm",
-                CubeListBuilder.create().texOffs(60, 21)
-                        .addBox(-13.0F, -2.5F, -3.0F, 4.0F, 30.0F, 6.0F),
-                PartPose.offset(0.0F, -7.0F, 0.0F));
-        addFist(root, "right_fist", -14.0F, 82, 54);
-
-        // 左臂（超长）+ 拳甲
-        root.addOrReplaceChild("left_arm",
-                CubeListBuilder.create().texOffs(60, 58)
-                        .addBox(9.0F, -2.5F, -3.0F, 4.0F, 30.0F, 6.0F),
-                PartPose.offset(0.0F, -7.0F, 0.0F));
-        addFist(root, "left_fist", 8.0F, 82, 72);
-
-        // 短粗腿 + 膝盖甲
-        root.addOrReplaceChild("right_leg",
-                CubeListBuilder.create().texOffs(37, 0)
-                        .addBox(-3.5F, -3.0F, -3.0F, 6.0F, 16.0F, 5.0F)
-                        .texOffs(10, 100)
-                        .addBox(-3.5F, -2.0F, -4.0F, 6.0F, 5.0F, 1.0F),
-                PartPose.offset(-4.0F, 11.0F, 0.0F));
-        root.addOrReplaceChild("left_leg",
-                CubeListBuilder.create().texOffs(60, 0)
-                        .addBox(-3.5F, -3.0F, -3.0F, 6.0F, 16.0F, 5.0F)
-                        .texOffs(26, 100)
-                        .addBox(-3.5F, -2.0F, -4.0F, 6.0F, 5.0F, 1.0F),
-                PartPose.offset(5.0F, 11.0F, 0.0F));
-
-        return LayerDefinition.create(mesh, 128, 128);
-    }
-
-    private static void addFist(PartDefinition root, String name, float x, int u, int v) {
-        // 拳甲挂在对应手臂下，随手臂一起摆动
-        PartDefinition arm = root.getChild(name.startsWith("right") ? "right_arm" : "left_arm");
-        arm.addOrReplaceChild(name,
-                CubeListBuilder.create().texOffs(u, v)
-                        .addBox(x, 24.0F, -4.0F, 6.0F, 7.0F, 8.0F),
-                PartPose.ZERO);
+        this.poseParts = new ModelPart[] {this.root, this.pelvis, this.lumbar, this.thoracic, this.chest, this.cage, this.neck, this.head, this.jaw, this.arm_l, this.fore_l, this.hand_l, this.arm_r, this.fore_r, this.hand_r, this.leg_l, this.shin_l, this.foot_l, this.toe_l, this.leg_r, this.shin_r, this.foot_r, this.toe_r};
+        this.basePosition = new float[this.poseParts.length][3];
+        for (int i = 0; i < this.poseParts.length; i++) {
+            ModelPart part = this.poseParts[i];
+            this.basePosition[i][0] = part.x;
+            this.basePosition[i][1] = part.y;
+            this.basePosition[i][2] = part.z;
+            this.boneIndex.put(BONE_ORDER[i], i);
+        }
     }
 
     @Override
@@ -169,48 +133,628 @@ public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
         return this.root;
     }
 
+    public static LayerDefinition createBodyLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition pelvis = mesh.getRoot().addOrReplaceChild("pelvis",
+                CubeListBuilder.create()
+                        .texOffs(0, 0)
+                        .addBox(-7F, -2F, -3F, 14F, 7F, 7F)
+                        .texOffs(42, 0)
+                        .addBox(-12F, -7F, -2F, 5F, 8F, 5F)
+                        .texOffs(42, 0)
+                        .addBox(7F, -7F, -2F, 5F, 8F, 5F)
+                        .texOffs(62, 0)
+                        .addBox(-3F, 2F, 1F, 6F, 5F, 3F)
+                        .texOffs(80, 0)
+                        .addBox(-4F, 1F, -5F, 8F, 4F, 3F)
+                        .texOffs(110, 0)
+                        .addBox(-3F, -6F, -1F, 6F, 4F, 3F)
+                        .texOffs(128, 0)
+                        .addBox(-1F, -8F, 2F, 2F, 7F, 3F)
+                        .texOffs(138, 0)
+                        .addBox(-6F, 0F, -4F, 12F, 4F, 8F)
+                        .texOffs(178, 0)
+                        .addBox(-6F, -1F, -4F, 12F, 1F, 8F)
+                        .texOffs(218, 0)
+                        .addBox(-2F, 0F, -5F, 4F, 3F, 1F)
+                        .texOffs(228, 0)
+                        .addBox(-3F, 4F, -5F, 6F, 6F, 1F)
+                        .texOffs(242, 0)
+                        .addBox(-3F, 10F, -5F, 6F, 1F, 1F)
+                        .texOffs(242, 2)
+                        .addBox(-7F, 4F, -6F, 4F, 6F, 2F)
+                        .texOffs(80, 7)
+                        .addBox(-7F, 10F, -6F, 4F, 1F, 2F)
+                        .texOffs(242, 2)
+                        .addBox(3F, 4F, -6F, 4F, 6F, 2F)
+                        .texOffs(80, 7)
+                        .addBox(3F, 10F, -6F, 4F, 1F, 2F),
+                PartPose.offset(0F, -3F, 6F));
+        PartDefinition pelvis_r0 = pelvis.addOrReplaceChild("pelvis_r0",
+                CubeListBuilder.create()
+                        .texOffs(102, 0)
+                        .addBox(-1F, -3F, -1F, 2F, 5F, 2F),
+                PartPose.offsetAndRotation(-6F, 2F, -2F, 0F, 0.7854F, 0F));
+        PartDefinition pelvis_r1 = pelvis.addOrReplaceChild("pelvis_r1",
+                CubeListBuilder.create()
+                        .texOffs(102, 0)
+                        .addBox(-1F, -3F, -1F, 2F, 5F, 2F),
+                PartPose.offsetAndRotation(6F, 2F, -2F, 0F, -0.7854F, 0F));
+        PartDefinition lumbar = pelvis.addOrReplaceChild("lumbar",
+                CubeListBuilder.create()
+                        .texOffs(92, 7)
+                        .addBox(-3F, -4F, -2F, 6F, 4F, 4F)
+                        .texOffs(92, 7)
+                        .addBox(-3F, -8F, -3F, 6F, 4F, 4F)
+                        .texOffs(218, 4)
+                        .addBox(-1F, -8F, 2F, 2F, 8F, 2F),
+                PartPose.offset(0F, -6F, 0F));
+        PartDefinition thoracic = lumbar.addOrReplaceChild("thoracic",
+                CubeListBuilder.create()
+                        .texOffs(92, 7)
+                        .addBox(-3F, -4F, -4F, 6F, 4F, 4F)
+                        .texOffs(92, 7)
+                        .addBox(-3F, -8F, -5F, 6F, 4F, 4F)
+                        .texOffs(112, 7)
+                        .addBox(-1F, -9F, -1F, 2F, 9F, 3F)
+                        .texOffs(178, 9)
+                        .addBox(-2F, -8F, 2F, 4F, 5F, 7F),
+                PartPose.offset(0F, -6F, 0F));
+        PartDefinition chest = thoracic.addOrReplaceChild("chest",
+                CubeListBuilder.create()
+                        .texOffs(92, 7)
+                        .addBox(-3F, -4F, -6F, 6F, 4F, 4F)
+                        .texOffs(62, 10)
+                        .addBox(-13F, -3F, -1F, 9F, 6F, 3F)
+                        .texOffs(62, 10)
+                        .addBox(4F, -3F, -1F, 9F, 6F, 3F)
+                        .texOffs(226, 10)
+                        .addBox(-12F, -2F, -7F, 10F, 2F, 2F)
+                        .texOffs(226, 10)
+                        .addBox(2F, -2F, -7F, 10F, 2F, 2F)
+                        .texOffs(200, 9)
+                        .addBox(-14F, -2F, -5F, 3F, 2F, 3F)
+                        .texOffs(200, 9)
+                        .addBox(11F, -2F, -5F, 3F, 2F, 3F)
+                        .texOffs(122, 10)
+                        .addBox(-15F, -3F, -5F, 4F, 4F, 4F)
+                        .texOffs(122, 10)
+                        .addBox(11F, -3F, -5F, 4F, 4F, 4F)
+                        .texOffs(138, 12)
+                        .addBox(-17F, -8F, -6F, 7F, 6F, 6F)
+                        .texOffs(0, 14)
+                        .addBox(-17F, -9F, -6F, 7F, 1F, 6F)
+                        .texOffs(26, 14)
+                        .addBox(-17F, -2F, -5F, 6F, 5F, 5F)
+                        .texOffs(138, 12)
+                        .addBox(10F, -8F, -6F, 7F, 6F, 6F)
+                        .texOffs(0, 14)
+                        .addBox(10F, -9F, -6F, 7F, 1F, 6F)
+                        .texOffs(26, 14)
+                        .addBox(11F, -2F, -5F, 6F, 5F, 5F)
+                        .texOffs(200, 14)
+                        .addBox(-6F, 10F, -4F, 12F, 3F, 2F)
+                        .texOffs(48, 19)
+                        .addBox(-7F, 6F, -6F, 14F, 4F, 2F)
+                        .texOffs(80, 19)
+                        .addBox(-8F, 2F, -8F, 16F, 4F, 2F)
+                        .texOffs(200, 19)
+                        .addBox(-8F, -4F, -10F, 16F, 6F, 2F)
+                        .texOffs(164, 21)
+                        .addBox(-8F, -5F, -10F, 16F, 1F, 2F)
+                        .texOffs(236, 14)
+                        .addBox(-8F, -2F, 2F, 5F, 10F, 2F)
+                        .texOffs(236, 14)
+                        .addBox(3F, -2F, 2F, 5F, 10F, 2F),
+                PartPose.offset(0F, -9F, 0F));
+        PartDefinition chest_r0 = chest.addOrReplaceChild("chest_r0",
+                CubeListBuilder.create()
+                        .texOffs(164, 12)
+                        .addBox(-1F, -1F, -1F, 2F, 2F, 2F),
+                PartPose.offsetAndRotation(-16F, 2F, -5F, 0F, 0.7854F, 0F));
+        PartDefinition chest_r1 = chest.addOrReplaceChild("chest_r1",
+                CubeListBuilder.create()
+                        .texOffs(164, 12)
+                        .addBox(-1F, -1F, -1F, 2F, 2F, 2F),
+                PartPose.offsetAndRotation(16F, 2F, -5F, 0F, -0.7854F, 0F));
+        PartDefinition cage = chest.addOrReplaceChild("cage",
+                CubeListBuilder.create()
+                        .texOffs(122, 18)
+                        .addBox(-2F, -4F, -9F, 4F, 9F, 3F)
+                        .texOffs(0, 21)
+                        .addBox(-11F, 11F, 1F, 8F, 2F, 2F)
+                        .texOffs(20, 24)
+                        .addBox(-13F, 11F, -2F, 3F, 2F, 5F)
+                        .texOffs(136, 24)
+                        .addBox(-10F, 11F, -3F, 5F, 2F, 2F)
+                        .texOffs(0, 21)
+                        .addBox(3F, 11F, 1F, 8F, 2F, 2F)
+                        .texOffs(20, 24)
+                        .addBox(10F, 11F, -2F, 3F, 2F, 5F)
+                        .texOffs(136, 24)
+                        .addBox(5F, 11F, -3F, 5F, 2F, 2F)
+                        .texOffs(0, 21)
+                        .addBox(-11F, 9F, 0F, 8F, 2F, 2F)
+                        .texOffs(20, 24)
+                        .addBox(-13F, 9F, -3F, 3F, 2F, 5F)
+                        .texOffs(136, 24)
+                        .addBox(-10F, 9F, -4F, 5F, 2F, 2F)
+                        .texOffs(150, 24)
+                        .addBox(3F, 9F, 0F, 8F, 2F, 2F)
+                        .texOffs(170, 24)
+                        .addBox(10F, 9F, -3F, 3F, 2F, 5F)
+                        .texOffs(186, 24)
+                        .addBox(5F, 9F, -4F, 5F, 2F, 2F)
+                        .texOffs(0, 21)
+                        .addBox(-11F, 7F, -1F, 8F, 2F, 2F)
+                        .texOffs(20, 24)
+                        .addBox(-13F, 7F, -4F, 3F, 2F, 5F)
+                        .texOffs(136, 24)
+                        .addBox(-10F, 7F, -5F, 5F, 2F, 2F)
+                        .texOffs(0, 25)
+                        .addBox(3F, 7F, -1F, 8F, 2F, 2F)
+                        .texOffs(36, 25)
+                        .addBox(10F, 7F, -4F, 3F, 2F, 5F)
+                        .texOffs(52, 25)
+                        .addBox(5F, 7F, -5F, 5F, 2F, 2F)
+                        .texOffs(0, 21)
+                        .addBox(-11F, 5F, -2F, 8F, 2F, 2F)
+                        .texOffs(20, 24)
+                        .addBox(-13F, 5F, -5F, 3F, 2F, 5F)
+                        .texOffs(136, 24)
+                        .addBox(-10F, 5F, -6F, 5F, 2F, 2F)
+                        .texOffs(66, 25)
+                        .addBox(3F, 5F, -2F, 8F, 2F, 2F)
+                        .texOffs(86, 25)
+                        .addBox(10F, 5F, -5F, 3F, 2F, 5F)
+                        .texOffs(102, 25)
+                        .addBox(5F, 5F, -6F, 5F, 2F, 2F)
+                        .texOffs(0, 21)
+                        .addBox(-11F, 3F, -3F, 8F, 2F, 2F)
+                        .texOffs(20, 24)
+                        .addBox(-12F, 3F, -6F, 3F, 2F, 5F)
+                        .texOffs(236, 26)
+                        .addBox(-9F, 3F, -7F, 7F, 2F, 2F)
+                        .texOffs(200, 27)
+                        .addBox(3F, 3F, -3F, 8F, 2F, 2F)
+                        .texOffs(220, 27)
+                        .addBox(9F, 3F, -6F, 3F, 2F, 5F)
+                        .texOffs(236, 26)
+                        .addBox(2F, 3F, -7F, 7F, 2F, 2F)
+                        .texOffs(0, 21)
+                        .addBox(-11F, 1F, -4F, 8F, 2F, 2F)
+                        .texOffs(20, 24)
+                        .addBox(-12F, 1F, -7F, 3F, 2F, 5F)
+                        .texOffs(236, 26)
+                        .addBox(-9F, 1F, -8F, 7F, 2F, 2F)
+                        .texOffs(136, 28)
+                        .addBox(3F, 1F, -4F, 8F, 2F, 2F)
+                        .texOffs(0, 29)
+                        .addBox(9F, 1F, -7F, 3F, 2F, 5F)
+                        .texOffs(52, 29)
+                        .addBox(2F, 1F, -8F, 7F, 2F, 2F)
+                        .texOffs(0, 21)
+                        .addBox(-11F, -1F, -5F, 8F, 2F, 2F)
+                        .texOffs(20, 24)
+                        .addBox(-12F, -1F, -8F, 3F, 2F, 5F)
+                        .texOffs(236, 26)
+                        .addBox(-9F, -1F, -9F, 7F, 2F, 2F)
+                        .texOffs(102, 29)
+                        .addBox(3F, -1F, -5F, 8F, 2F, 2F)
+                        .texOffs(70, 29)
+                        .addBox(9F, -1F, -8F, 3F, 2F, 5F)
+                        .texOffs(236, 30)
+                        .addBox(2F, -1F, -9F, 7F, 2F, 2F),
+                PartPose.offset(0F, 0F, 0F));
+        PartDefinition neck = chest.addOrReplaceChild("neck",
+                CubeListBuilder.create()
+                        .texOffs(16, 31)
+                        .addBox(-3F, -4F, -3F, 6F, 6F, 4F)
+                        .texOffs(156, 28)
+                        .addBox(-2F, -3F, -5F, 4F, 3F, 2F)
+                        .texOffs(168, 31)
+                        .addBox(-4F, -2F, -5F, 8F, 3F, 2F)
+                        .texOffs(188, 31)
+                        .addBox(-4F, -3F, -5F, 8F, 1F, 2F)
+                        .texOffs(122, 32)
+                        .addBox(-4F, -3F, 1F, 8F, 4F, 2F),
+                PartPose.offset(0F, -4F, 0F));
+        PartDefinition head = neck.addOrReplaceChild("head",
+                CubeListBuilder.create()
+                        .texOffs(188, 34)
+                        .addBox(-7F, -12F, -6F, 14F, 12F, 8F)
+                        .texOffs(36, 33)
+                        .addBox(-5F, -8F, 2F, 10F, 6F, 3F)
+                        .texOffs(86, 33)
+                        .addBox(-7F, -7F, -8F, 14F, 2F, 2F)
+                        .texOffs(142, 32)
+                        .addBox(-7F, -2F, -8F, 2F, 3F, 2F)
+                        .texOffs(142, 32)
+                        .addBox(5F, -2F, -8F, 2F, 3F, 2F)
+                        .texOffs(150, 33)
+                        .addBox(-10F, -12F, -3F, 4F, 5F, 4F)
+                        .texOffs(150, 33)
+                        .addBox(6F, -12F, -3F, 4F, 5F, 4F)
+                        .texOffs(232, 34)
+                        .addBox(-13F, -16F, -2F, 3F, 7F, 3F)
+                        .texOffs(232, 34)
+                        .addBox(10F, -16F, -2F, 3F, 7F, 3F)
+                        .texOffs(62, 33)
+                        .addBox(-7F, -5F, -8F, 2F, 4F, 2F)
+                        .texOffs(62, 33)
+                        .addBox(5F, -5F, -8F, 2F, 4F, 2F)
+                        .texOffs(244, 34)
+                        .addBox(-5F, -2F, -8F, 4F, 1F, 2F)
+                        .texOffs(244, 34)
+                        .addBox(1F, -2F, -8F, 4F, 1F, 2F)
+                        .texOffs(0, 36)
+                        .addBox(-1F, -7F, -9F, 2F, 6F, 3F)
+                        .texOffs(70, 36)
+                        .addBox(-3F, -2F, -9F, 2F, 3F, 3F)
+                        .texOffs(70, 36)
+                        .addBox(1F, -2F, -9F, 2F, 3F, 3F)
+                        .texOffs(166, 36)
+                        .addBox(-5F, -1F, -7F, 10F, 5F, 1F)
+                        .texOffs(80, 37)
+                        .addBox(-7F, -1F, -8F, 2F, 3F, 2F)
+                        .texOffs(80, 37)
+                        .addBox(-3F, -1F, -8F, 2F, 3F, 2F)
+                        .texOffs(80, 37)
+                        .addBox(1F, -1F, -8F, 2F, 3F, 2F)
+                        .texOffs(80, 37)
+                        .addBox(5F, -1F, -8F, 2F, 3F, 2F)
+                        .texOffs(88, 38)
+                        .addBox(-8F, -15F, -8F, 16F, 8F, 13F)
+                        .texOffs(10, 42)
+                        .addBox(-8F, -7F, -8F, 16F, 1F, 13F)
+                        .texOffs(146, 42)
+                        .addBox(-6F, -8F, -10F, 12F, 2F, 2F)
+                        .texOffs(244, 37)
+                        .addBox(-1F, -6F, -10F, 2F, 4F, 1F)
+                        .texOffs(68, 42)
+                        .addBox(-2F, -11F, -9F, 4F, 3F, 1F)
+                        .texOffs(78, 42)
+                        .addBox(-8F, -6F, -7F, 1F, 6F, 3F)
+                        .texOffs(78, 42)
+                        .addBox(7F, -6F, -7F, 1F, 6F, 3F),
+                PartPose.offset(0F, -4F, 0F));
+        PartDefinition jaw = head.addOrReplaceChild("jaw",
+                CubeListBuilder.create()
+                        .texOffs(232, 44)
+                        .addBox(-4F, 4F, -2F, 8F, 3F, 3F)
+                        .texOffs(174, 42)
+                        .addBox(-2F, 4F, -3F, 4F, 3F, 1F)
+                        .texOffs(0, 45)
+                        .addBox(-6F, -2F, 0F, 2F, 6F, 2F)
+                        .texOffs(0, 45)
+                        .addBox(4F, -2F, 0F, 2F, 6F, 2F)
+                        .texOffs(68, 46)
+                        .addBox(-5F, 2F, -2F, 2F, 2F, 2F)
+                        .texOffs(68, 46)
+                        .addBox(-1F, 2F, -2F, 2F, 2F, 2F)
+                        .texOffs(68, 46)
+                        .addBox(3F, 2F, -2F, 2F, 2F, 2F),
+                PartPose.offset(0F, 0F, -6F));
+        PartDefinition arm_l = chest.addOrReplaceChild("arm_l",
+                CubeListBuilder.create()
+                        .texOffs(146, 46)
+                        .addBox(-2F, 0F, -2F, 3F, 13F, 3F)
+                        .texOffs(158, 46)
+                        .addBox(-2F, 10F, 1F, 2F, 3F, 2F),
+                PartPose.offset(-13F, -3F, -2F));
+        PartDefinition arm_l_r0 = arm_l.addOrReplaceChild("arm_l_r0",
+                CubeListBuilder.create()
+                        .texOffs(166, 46)
+                        .addBox(-1F, -1F, -1F, 2F, 2F, 2F),
+                PartPose.offsetAndRotation(-1F, 12F, -3F, 0.7854F, 0F, 0F));
+        PartDefinition fore_l = arm_l.addOrReplaceChild("fore_l",
+                CubeListBuilder.create()
+                        .texOffs(166, 50)
+                        .addBox(-3F, 0F, -2F, 4F, 10F, 4F)
+                        .texOffs(68, 50)
+                        .addBox(-1F, 1F, 2F, 2F, 8F, 2F)
+                        .texOffs(232, 50)
+                        .addBox(-4F, 2F, -3F, 4F, 6F, 7F)
+                        .texOffs(182, 54)
+                        .addBox(-4F, 1F, -3F, 4F, 1F, 7F),
+                PartPose.offset(0F, 13F, 0F));
+        PartDefinition hand_l = fore_l.addOrReplaceChild("hand_l",
+                CubeListBuilder.create()
+                        .texOffs(204, 54)
+                        .addBox(-3F, 0F, -2F, 4F, 6F, 4F)
+                        .texOffs(0, 56)
+                        .addBox(-4F, 6F, -3F, 8F, 8F, 7F),
+                PartPose.offset(0F, 10F, 0F));
+        PartDefinition arm_r = chest.addOrReplaceChild("arm_r",
+                CubeListBuilder.create()
+                        .texOffs(146, 46)
+                        .addBox(-1F, 0F, -2F, 3F, 13F, 3F)
+                        .texOffs(158, 46)
+                        .addBox(0F, 10F, 1F, 2F, 3F, 2F),
+                PartPose.offset(13F, -3F, -2F));
+        PartDefinition arm_r_r0 = arm_r.addOrReplaceChild("arm_r_r0",
+                CubeListBuilder.create()
+                        .texOffs(166, 46)
+                        .addBox(-1F, -1F, -1F, 2F, 2F, 2F),
+                PartPose.offsetAndRotation(1F, 12F, -3F, 0.7854F, 0F, 0F));
+        PartDefinition fore_r = arm_r.addOrReplaceChild("fore_r",
+                CubeListBuilder.create()
+                        .texOffs(166, 50)
+                        .addBox(-1F, 0F, -2F, 4F, 10F, 4F)
+                        .texOffs(68, 50)
+                        .addBox(-1F, 1F, 2F, 2F, 8F, 2F)
+                        .texOffs(232, 50)
+                        .addBox(0F, 2F, -3F, 4F, 6F, 7F)
+                        .texOffs(182, 54)
+                        .addBox(0F, 1F, -3F, 4F, 1F, 7F),
+                PartPose.offset(0F, 13F, 0F));
+        PartDefinition hand_r = fore_r.addOrReplaceChild("hand_r",
+                CubeListBuilder.create()
+                        .texOffs(204, 54)
+                        .addBox(-1F, 0F, -2F, 4F, 6F, 4F)
+                        .texOffs(0, 56)
+                        .addBox(-4F, 6F, -3F, 8F, 8F, 7F),
+                PartPose.offset(0F, 10F, 0F));
+        PartDefinition leg_l = pelvis.addOrReplaceChild("leg_l",
+                CubeListBuilder.create()
+                        .texOffs(30, 56)
+                        .addBox(-3F, 0F, -2F, 4F, 12F, 5F)
+                        .texOffs(76, 51)
+                        .addBox(-5F, 0F, -1F, 2F, 4F, 3F)
+                        .texOffs(220, 54)
+                        .addBox(-2F, 10F, -5F, 3F, 4F, 3F)
+                        .texOffs(48, 56)
+                        .addBox(-5F, 0F, -2F, 3F, 6F, 5F),
+                PartPose.offset(-7F, 0F, 0F));
+        PartDefinition shin_l = leg_l.addOrReplaceChild("shin_l",
+                CubeListBuilder.create()
+                        .texOffs(76, 59)
+                        .addBox(-3F, 0F, -2F, 3F, 11F, 4F)
+                        .texOffs(158, 51)
+                        .addBox(0F, 1F, 0F, 1F, 9F, 2F)
+                        .texOffs(90, 59)
+                        .addBox(-3F, 2F, -4F, 4F, 7F, 6F)
+                        .texOffs(110, 59)
+                        .addBox(-3F, 1F, -4F, 4F, 1F, 6F),
+                PartPose.offset(0F, 12F, 0F));
+        PartDefinition foot_l = shin_l.addOrReplaceChild("foot_l",
+                CubeListBuilder.create()
+                        .texOffs(130, 59)
+                        .addBox(-2F, -1F, 1F, 3F, 3F, 3F)
+                        .texOffs(220, 63)
+                        .addBox(-4F, 1F, -8F, 9F, 4F, 9F),
+                PartPose.offset(0F, 10F, 1F));
+        PartDefinition toe_l = foot_l.addOrReplaceChild("toe_l",
+                CubeListBuilder.create()
+                        .texOffs(64, 60)
+                        .addBox(3F, -1F, -3F, 2F, 3F, 3F)
+                        .texOffs(64, 60)
+                        .addBox(1F, -1F, -3F, 2F, 3F, 3F)
+                        .texOffs(64, 60)
+                        .addBox(-1F, -1F, -3F, 2F, 3F, 3F)
+                        .texOffs(64, 60)
+                        .addBox(-3F, -1F, -3F, 2F, 3F, 3F),
+                PartPose.offset(0F, 3F, -8F));
+        PartDefinition leg_r = pelvis.addOrReplaceChild("leg_r",
+                CubeListBuilder.create()
+                        .texOffs(30, 56)
+                        .addBox(-1F, 0F, -2F, 4F, 12F, 5F)
+                        .texOffs(76, 51)
+                        .addBox(3F, 0F, -1F, 2F, 4F, 3F)
+                        .texOffs(220, 54)
+                        .addBox(-1F, 10F, -5F, 3F, 4F, 3F)
+                        .texOffs(48, 56)
+                        .addBox(2F, 0F, -2F, 3F, 6F, 5F),
+                PartPose.offset(7F, 0F, 0F));
+        PartDefinition shin_r = leg_r.addOrReplaceChild("shin_r",
+                CubeListBuilder.create()
+                        .texOffs(76, 59)
+                        .addBox(0F, 0F, -2F, 3F, 11F, 4F)
+                        .texOffs(158, 51)
+                        .addBox(-1F, 1F, 0F, 1F, 9F, 2F)
+                        .texOffs(90, 59)
+                        .addBox(-1F, 2F, -4F, 4F, 7F, 6F)
+                        .texOffs(110, 59)
+                        .addBox(-1F, 1F, -4F, 4F, 1F, 6F),
+                PartPose.offset(0F, 12F, 0F));
+        PartDefinition foot_r = shin_r.addOrReplaceChild("foot_r",
+                CubeListBuilder.create()
+                        .texOffs(130, 59)
+                        .addBox(-1F, -1F, 1F, 3F, 3F, 3F)
+                        .texOffs(220, 63)
+                        .addBox(-5F, 1F, -8F, 9F, 4F, 9F),
+                PartPose.offset(0F, 10F, 1F));
+        PartDefinition toe_r = foot_r.addOrReplaceChild("toe_r",
+                CubeListBuilder.create()
+                        .texOffs(64, 60)
+                        .addBox(-5F, -1F, -3F, 2F, 3F, 3F)
+                        .texOffs(142, 62)
+                        .addBox(-3F, -1F, -3F, 2F, 3F, 3F)
+                        .texOffs(152, 62)
+                        .addBox(-1F, -1F, -3F, 2F, 3F, 3F)
+                        .texOffs(182, 62)
+                        .addBox(1F, -1F, -3F, 2F, 3F, 3F),
+                PartPose.offset(0F, 3F, -8F));
+        return LayerDefinition.create(mesh, 256, 256);
+    }
+
     @Override
     public void setupAnim(BlackguardTitan entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
-        this.head.yRot = netHeadYaw * ((float) Math.PI / 180.0F);
-        this.head.xRot = headPitch * ((float) Math.PI / 180.0F);
+        resetPose();
 
-        this.rightLeg.xRot = -1.5F * Mth.triangleWave(limbSwing, 13.0F) * limbSwingAmount;
-        this.leftLeg.xRot = 1.5F * Mth.triangleWave(limbSwing, 13.0F) * limbSwingAmount;
-        this.rightArm.xRot =
-                (-0.2F + 1.5F * Mth.triangleWave(limbSwing, 13.0F)) * limbSwingAmount;
-        this.leftArm.xRot =
-                (-0.2F - 1.5F * Mth.triangleWave(limbSwing, 13.0F)) * limbSwingAmount;
+        float move = Mth.clamp(limbSwingAmount, 0.0F, 1.0F);
+        float ageSeconds = ageInTicks / 20.0F;
 
-        // 攻击动作：慢举过顶（蓄力）→ 急砸而下（爆发）→ 回位，由 attackAnim 0→1 驱动。
-        // 时长由 BlackguardTitan.getCurrentSwingDuration() 拉长到 20 tick。
-        // 手臂 pivot 在肩部 (0,-7,0)，xRot 负值是向后上方抬。
-        float swing = this.swingProgress;
-        if (swing > 0.0F && swing < 1.0F) {
-            float armRot;
-            float lean;
-            if (swing < 0.55F) {
-                // 0 - 0.55：easeOut 慢举，越接近顶点越慢，末尾几乎定住 = 蓄力
-                float t = swing / 0.55F;
-                float e = 1.0F - (1.0F - t) * (1.0F - t);
-                armRot = Mth.lerp(e, 0.0F, -2.62F);
-                lean = -0.10F * e;
-            } else if (swing < 0.72F) {
-                // 0.55 - 0.72：easeIn 急砸，越往后越快
-                float t = (swing - 0.55F) / 0.17F;
-                armRot = Mth.lerp(t * t, -2.62F, 0.72F);
-                lean = Mth.lerp(t, -0.10F, 0.22F);
-            } else {
-                // 0.72 - 1：砸完短暂停顿后回位
-                float t = (swing - 0.72F) / 0.28F;
-                armRot = Mth.lerp(t, 0.72F, 0.0F);
-                lean = Mth.lerp(t, 0.22F, 0.0F);
-            }
-            this.rightArm.xRot = armRot;
-            this.leftArm.xRot = armRot;
-            this.rightArm.zRot = -0.14F;
-            this.leftArm.zRot = 0.14F;
-            this.body.xRot = lean;
+        Clip idle = CLIPS.get("idle");
+        if (idle != null) {
+            applyClip(idle, ageSeconds, 1.0F);
         }
+
+        // 走路：用 limbSwing 的周期相位采样，保证脚步和实际位移同频；按移动量混入。
+        Clip walk = CLIPS.get("walk");
+        if (walk != null && move > 0.01F) {
+            float cycle = Mth.positiveModulo(limbSwing, (float) (Math.PI * 2.0));
+            float walkTime = (cycle / (float) (Math.PI * 2.0)) * walk.length;
+            applyClip(walk, walkTime, move);
+        }
+
+        // 攻击：swingProgress 0..1 线性映射到整段 attack；快速淡入避免起手跳变。
+        float swing = Mth.clamp(this.swingProgress, 0.0F, 1.0F);
+        if (swing > 0.0F && swing < 1.0F) {
+            Clip attack = CLIPS.get("attack");
+            if (attack != null) {
+                float weight = Mth.clamp(swing * 8.0F, 0.0F, 1.0F);
+                applyClip(attack, swing * attack.length, weight);
+            }
+        }
+
+        this.head.yRot += netHeadYaw * DEG * 0.15F;
+        this.head.xRot += headPitch * DEG * 0.10F;
+    }
+
+    private void resetPose() {
+        for (int i = 0; i < this.poseParts.length; i++) {
+            ModelPart part = this.poseParts[i];
+            part.xRot = 0.0F;
+            part.yRot = 0.0F;
+            part.zRot = 0.0F;
+            part.x = this.basePosition[i][0];
+            part.y = this.basePosition[i][1];
+            part.z = this.basePosition[i][2];
+        }
+    }
+
+    private void applyClip(Clip clip, float time, float weight) {
+        if (clip == null || weight <= 0.0F) {
+            return;
+        }
+        for (Map.Entry<String, Channel> entry : clip.bones.entrySet()) {
+            Integer index = this.boneIndex.get(entry.getKey());
+            if (index == null) {
+                continue;
+            }
+            ModelPart part = this.poseParts[index];
+            Channel channel = entry.getValue();
+
+            float[] rotation = sample(channel.rotation, time, clip.loop, clip.length);
+            if (rotation != null) {
+                float x = rotation[0] * DEG;
+                float y = rotation[1] * DEG;
+                float z = rotation[2] * DEG;
+                if (weight >= 1.0F) {
+                    part.xRot = x;
+                    part.yRot = y;
+                    part.zRot = z;
+                } else {
+                    part.xRot = Mth.lerp(weight, part.xRot, x);
+                    part.yRot = Mth.lerp(weight, part.yRot, y);
+                    part.zRot = Mth.lerp(weight, part.zRot, z);
+                }
+            }
+
+            float[] position = sample(channel.position, time, clip.loop, clip.length);
+            if (position != null) {
+                float x = this.basePosition[index][0] + position[0];
+                float y = this.basePosition[index][1] - position[1];
+                float z = this.basePosition[index][2] + position[2];
+                if (weight >= 1.0F) {
+                    part.setPos(x, y, z);
+                } else {
+                    part.x = Mth.lerp(weight, part.x, x);
+                    part.y = Mth.lerp(weight, part.y, y);
+                    part.z = Mth.lerp(weight, part.z, z);
+                }
+            }
+        }
+    }
+
+    private static float[] sample(List<KeyFrame> keys, float time, boolean loop, float length) {
+        if (keys.isEmpty()) {
+            return null;
+        }
+        if (loop && length > 0.0F) {
+            time %= length;
+        }
+        if (time <= keys.get(0).time) {
+            return keys.get(0).value;
+        }
+        KeyFrame last = keys.get(keys.size() - 1);
+        if (time >= last.time) {
+            return last.value;
+        }
+        for (int i = 0; i < keys.size() - 1; i++) {
+            KeyFrame a = keys.get(i);
+            KeyFrame b = keys.get(i + 1);
+            if (time >= a.time && time <= b.time) {
+                float span = b.time - a.time;
+                float t = span <= 0.0F ? 0.0F : (time - a.time) / span;
+                return new float[] {
+                        a.value[0] + (b.value[0] - a.value[0]) * t,
+                        a.value[1] + (b.value[1] - a.value[1]) * t,
+                        a.value[2] + (b.value[2] - a.value[2]) * t
+                };
+            }
+        }
+        return last.value;
+    }
+
+    private static Map<String, Clip> loadClips() {
+        Map<String, Clip> result = new HashMap<>();
+        try (InputStream input = BlackguardTitanModel.class.getResourceAsStream(ANIMATION_RESOURCE)) {
+            if (input == null) {
+                throw new IllegalStateException("缺少 skeleton 动画资源: " + ANIMATION_RESOURCE);
+            }
+            JsonObject rootJson = JsonParser.parseReader(
+                    new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject animations = rootJson.getAsJsonObject("animations");
+            for (Map.Entry<String, JsonElement> entry : animations.entrySet()) {
+                JsonObject object = entry.getValue().getAsJsonObject();
+                Clip clip = new Clip();
+                clip.length = object.has("animation_length")
+                        ? object.get("animation_length").getAsFloat() : 0.0F;
+                JsonElement loop = object.get("loop");
+                clip.loop = loop != null && loop.isJsonPrimitive() && loop.getAsBoolean();
+
+                JsonObject bonesJson = object.getAsJsonObject("bones");
+                for (Map.Entry<String, JsonElement> boneEntry : bonesJson.entrySet()) {
+                    JsonObject boneObject = boneEntry.getValue().getAsJsonObject();
+                    Channel channel = new Channel();
+                    readKeyFrames(boneObject, "rotation", channel.rotation);
+                    readKeyFrames(boneObject, "position", channel.position);
+                    clip.bones.put(boneEntry.getKey(), channel);
+                }
+                result.put(entry.getKey(), clip);
+            }
+        } catch (Exception exception) {
+            throw new ExceptionInInitializerError(exception);
+        }
+        return result;
+    }
+
+    private static void readKeyFrames(JsonObject bone, String key, List<KeyFrame> output) {
+        if (!bone.has(key)) {
+            return;
+        }
+        JsonObject frames = bone.getAsJsonObject(key);
+        for (Map.Entry<String, JsonElement> entry : frames.entrySet()) {
+            JsonElement element = entry.getValue();
+            JsonArray array = null;
+            if (element.isJsonArray()) {
+                array = element.getAsJsonArray();
+            } else if (element.isJsonObject() && element.getAsJsonObject().has("post")
+                    && element.getAsJsonObject().get("post").isJsonArray()) {
+                array = element.getAsJsonObject().getAsJsonArray("post");
+            }
+            if (array == null) {
+                continue;
+            }
+            float[] value = new float[3];
+            for (int i = 0; i < Math.min(3, array.size()); i++) {
+                value[i] = array.get(i).getAsFloat();
+            }
+            output.add(new KeyFrame(Float.parseFloat(entry.getKey()), value));
+        }
+        output.sort((a, b) -> Float.compare(a.time, b.time));
     }
 }
