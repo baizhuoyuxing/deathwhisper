@@ -17,6 +17,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.PushReaction;
@@ -180,8 +182,20 @@ public class RealmPortalEntity extends Entity {
     /** 把当前维度里所有活着的玩家吞回本门配置的目标维度。 */
     private void swallowAll(ServerLevel currentLevel) {
         for (ServerPlayer player : currentLevel.getPlayers(ServerPlayer::isAlive)) {
-            teleportPlayer(currentLevel, player);
+            teleportEntity(currentLevel, player);
         }
+    }
+
+    /**
+     * 允许穿过本门的非玩家生物。
+     *
+     * <p>目前只放行坚守者：它是设计上可被玩家引入亡灵领域、与亡灵法师交战的
+     * 「环境级威胁」（伤害放行见 {@code ProtoDamageEvents}）。其他怪物（含 Boss 与
+     * 模组亡灵）不自动穿门，避免战斗中被门误传到另一维度、或被入侵门批量搬运。
+     * 以后若要开放更多生物，在这里追加判定即可。
+     */
+    private static boolean isPortalTraveler(Entity entity) {
+        return entity instanceof ServerPlayer || entity instanceof Warden;
     }
 
     @Override
@@ -209,19 +223,20 @@ public class RealmPortalEntity extends Entity {
             }
         }
 
-        // 检测穿过固定横向门平面的玩家（薄垂直平面，而非整个 4×4×4 立方体）
-        List<ServerPlayer> players = serverLevel.getEntitiesOfClass(
-                ServerPlayer.class, gatePlaneBox());
-        for (ServerPlayer player : players) {
-            if (!this.cooldowns.containsKey(player.getUUID())) {
-                teleportPlayer(serverLevel, player);
-                this.cooldowns.put(player.getUUID(), TELEPORT_COOLDOWN);
+        // 检测穿过固定横向门平面的旅行者：玩家 + 白名单生物（坚守者）。
+        // 用薄垂直平面判定，而非整个 4×4×4 立方体。
+        List<LivingEntity> travelers = serverLevel.getEntitiesOfClass(
+                LivingEntity.class, gatePlaneBox(), RealmPortalEntity::isPortalTraveler);
+        for (LivingEntity traveler : travelers) {
+            if (!this.cooldowns.containsKey(traveler.getUUID())) {
+                teleportEntity(serverLevel, traveler);
+                this.cooldowns.put(traveler.getUUID(), TELEPORT_COOLDOWN);
             }
         }
     }
 
-    /** 跨维度传送玩家到本门配置的目标。 */
-    private void teleportPlayer(ServerLevel currentLevel, ServerPlayer player) {
+    /** 跨维度传送一个旅行者（玩家或白名单生物）到本门配置的目标。 */
+    private void teleportEntity(ServerLevel currentLevel, Entity entity) {
         if (this.targetDimension == null) {
             return;
         }
@@ -229,15 +244,23 @@ public class RealmPortalEntity extends Entity {
         if (targetLevel == null) {
             return;
         }
-        Vec3 destination = new Vec3(this.targetX, this.targetY, this.targetZ);
+        double destX = this.targetX;
+        double destY = this.targetY;
+        double destZ = this.targetZ;
+        // 生物没有玩家那样的精确落点需求，给一点水平散开，避免多只挤在同一格。
+        if (!(entity instanceof ServerPlayer)) {
+            destX += (currentLevel.getRandom().nextDouble() - 0.5) * 1.5;
+            destZ += (currentLevel.getRandom().nextDouble() - 0.5) * 1.5;
+        }
+        Vec3 destination = new Vec3(destX, destY, destZ);
         DimensionTransition transition = new DimensionTransition(
                 targetLevel,
                 destination,
                 Vec3.ZERO,
-                player.getYRot(),
-                player.getXRot(),
+                entity.getYRot(),
+                entity.getXRot(),
                 DimensionTransition.DO_NOTHING);
-        player.changeDimension(transition);
+        entity.changeDimension(transition);
     }
 
     /**

@@ -1,10 +1,18 @@
 package com.lrpe.magiccloak.undead;
 
+import com.lrpe.magiccloak.gear.KingSlayerSword;
 import com.lrpe.magiccloak.invasion.EndingSequence;
+import com.lrpe.magiccloak.invasion.SoulInvasionState;
 import com.lrpe.magiccloak.invasion.UndeadPuppet;
 import com.lrpe.magiccloak.proto.ProtoItems;
 import com.lrpe.magiccloak.proto.ProtoSounds;
+import com.lrpe.magiccloak.realm.RealmBlocks;
+import com.lrpe.magiccloak.realm.SoulPhylacteryBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -121,6 +129,26 @@ public class Necromancer extends Monster {
     /** 受击触发的闪现排队 tick；>0 表示延后几 tick 再在 tick 中执行。 */
     private int blinkPendingTicks;
 
+    // ---- 魂匣借魂复活 ----
+
+    /** 正在借魂重塑：期间无敌、不动、不施法，直到读条结束或魂匣被毁。 */
+    private boolean reviving;
+    private int reviveTicks;
+    /** 本次战斗是否已经掉落过诛王剑（首次倒下掉一次，避免复活后重复掉）。 */
+    private boolean swordDropped;
+    /** 魂匣是否已在 Boss 附近补放（只做一次）。 */
+    private boolean vesselEnsured;
+    /** 当前绑定的魂匣位置；重塑期间每 tick 校验它是否还在。 */
+    @Nullable
+    private BlockPos vesselPos;
+
+    /** 借魂重塑时长（tick）：6 秒。 */
+    private static final int REVIVE_TICKS = 120;
+    /** 复活后的血量比例：直接进入三阶段。 */
+    private static final float REVIVE_HEALTH_FRACTION = 0.45F;
+    /** 魂匣搜索半径（格），覆盖整个王座厅。 */
+    private static final double VESSEL_RADIUS = 48.0;
+
     public Necromancer(EntityType<? extends Necromancer> type, Level level) {
         super(type, level);
         this.xpReward = 50;
@@ -146,6 +174,14 @@ public class Necromancer extends Monster {
 
     public Stage getStage() {
         return stage;
+    }
+
+    /**
+     * 由魂匣重新召唤时调用：若诛王剑已在玩家手中或落在附近，
+     * 标记本场不再掉落，避免重复召唤复制出多把剑。
+     */
+    public void markSwordAlreadyDropped() {
+        this.swordDropped = true;
     }
 
     /**
@@ -183,6 +219,19 @@ public class Necromancer extends Monster {
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) {
+            return;
+        }
+
+        // 首次 tick 在王座旁补放魂匣（幂等：已存在则只记录位置）
+        if (!this.vesselEnsured) {
+            this.vesselEnsured = true;
+            this.vesselPos = SoulPhylacteryBlock.ensureNearby(
+                    (ServerLevel) this.level(), this.blockPosition(), this.getYRot());
+        }
+
+        // 借魂重塑期间跳过一切常规 AI/技能/阶段推进
+        if (this.reviving) {
+            this.tickRevival();
             return;
         }
 
@@ -241,6 +290,30 @@ public class Necromancer extends Monster {
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // 借魂重塑读条期间无敌，也不触发受击闪现
+        if (this.reviving) {
+            return false;
+        }
+
+        // 致命一击：若魂匣仍在且不是诛王剑的封印一击，则不倒地死亡，进入借魂重塑
+        if (!this.level().isClientSide && amount >= this.getHealth()) {
+            boolean kingBlow = source.getWeaponItem() != null
+                    && source.getWeaponItem().getItem() instanceof KingSlayerSword;
+            if (!kingBlow) {
+                BlockPos vessel = this.vesselPos;
+                if (vessel == null || !this.level().getBlockState(vessel)
+                        .is(RealmBlocks.SOUL_PHYLACTERY.get())) {
+                    vessel = SoulPhylacteryBlock.findVessel(
+                            this.level(), this.blockPosition(), VESSEL_RADIUS);
+                    this.vesselPos = vessel;
+                }
+                if (vessel != null) {
+                    this.beginRevival(vessel);
+                    return true;
+                }
+            }
+        }
+
         boolean result = super.hurt(source, amount);
         if (result && !this.level().isClientSide
                 && !this.isStageTransitioning()
@@ -251,6 +324,110 @@ public class Necromancer extends Monster {
             this.beginCast(16);
         }
         return result;
+    }
+
+    // ---- 魂匣借魂：倒下掉剑 → 读条 → 复活；魂匣被毁则真正死亡 ----
+
+    /** 进入借魂重塑：锁 1 血、停移动、掉一次诛王剑并全服提示。 */
+    private void beginRevival(BlockPos vessel) {
+        this.reviving = true;
+        this.reviveTicks = REVIVE_TICKS;
+        this.vesselPos = vessel;
+        this.setHealth(1.0F);
+        this.bossEvent.setProgress(0.0F);
+        this.getNavigation().stop();
+        this.setDeltaMovement(Vec3.ZERO);
+        this.beginCast(REVIVE_TICKS);
+
+        // 第一次被借魂拉起来时，诛王剑掉落在战场上，玩家可捡起它去斩魂匣/补刀
+        if (!this.swordDropped) {
+            this.swordDropped = true;
+            this.spawnAtLocation(new ItemStack(ProtoItems.KING_SLAYER_SWORD.get()));
+        }
+
+        this.broadcastBossMessage(Component.translatable("magiccloak.necromancer.revive"));
+        if (this.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.SOUL,
+                    this.getX(), this.getY() + 1.2, this.getZ(),
+                    60, 1.2, 1.4, 1.2, 0.05);
+            level.playSound(null, this.getX(), this.getY(), this.getZ(),
+                    ProtoSounds.NECRO_DEATH.get(), net.minecraft.sounds.SoundSource.HOSTILE,
+                    1.2F, 0.7F);
+        }
+    }
+
+    /** 重塑读条推进：魂火从魂匣方向流向法师；期间魂匣被毁则立刻真死。 */
+    private void tickRevival() {
+        this.reviveTicks--;
+
+        if (this.vesselPos == null
+                || !this.level().getBlockState(this.vesselPos).is(RealmBlocks.SOUL_PHYLACTERY.get())) {
+            this.finishSealedDeath();
+            return;
+        }
+
+        if (this.level() instanceof ServerLevel level && this.reviveTicks % 5 == 0) {
+            // 法师周身汇聚的魂火
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                    this.getX() + (this.getRandom().nextDouble() - 0.5) * 1.2,
+                    this.getY() + 0.5 + this.getRandom().nextDouble() * 2.0,
+                    this.getZ() + (this.getRandom().nextDouble() - 0.5) * 1.2,
+                    2, 0.0, 0.02, 0.0, 0.01);
+            // 魂匣到法师之间的牵引粒子
+            Vec3 from = Vec3.atCenterOf(this.vesselPos);
+            Vec3 to = this.position().add(0.0, 1.2, 0.0);
+            Vec3 p = from.lerp(to, 1.0 - this.reviveTicks / (double) REVIVE_TICKS);
+            level.sendParticles(ParticleTypes.SOUL, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0.0);
+        }
+
+        if (this.reviveTicks <= 0) {
+            this.finishRevival();
+        }
+    }
+
+    /** 读条完成：以 45% 血回到三阶段，放冲击波并召两只黑铠。 */
+    private void finishRevival() {
+        this.reviving = false;
+        this.setHealth(this.getMaxHealth() * REVIVE_HEALTH_FRACTION);
+        this.stage = Stage.THREE;
+        this.stageTransitionTicks = STAGE_TRANSITION_TICKS;
+        this.onStageChange();
+
+        NecromancerSpells.shockwave(this);
+        NecromancerSpells.summon(this);
+
+        this.broadcastBossMessage(Component.translatable("magiccloak.necromancer.revived"));
+        if (this.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                    this.getX(), this.getY() + 1.0, this.getZ(),
+                    80, 2.4, 1.0, 2.4, 0.08);
+        }
+    }
+
+    /** 魂匣在重塑期间被毁：借魂中断，真正阵亡（走正常死亡与结局）。 */
+    private void finishSealedDeath() {
+        this.reviving = false;
+        this.reviveTicks = 0;
+        this.broadcastBossMessage(Component.translatable("magiccloak.necromancer.sealed"));
+        if (this.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.SOUL,
+                    this.getX(), this.getY() + 1.2, this.getZ(),
+                    50, 1.0, 1.2, 1.0, 0.06);
+        }
+        this.setHealth(0.0F);
+        this.die(this.damageSources().magic());
+    }
+
+    /** 给 Boss 附近的玩家发一条聊天提示。 */
+    private void broadcastBossMessage(Component message) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return;
+        }
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(this) <= 64.0 * 64.0) {
+                player.sendSystemMessage(message);
+            }
+        }
     }
 
     /**
@@ -357,10 +534,16 @@ public class Necromancer extends Monster {
         this.bossEvent.setVisible(false);
         this.bossEvent.removeAllPlayers();
         this.clearMinions();
-        // 结局奖励：诛王剑（必掉，不随机）
-        this.spawnAtLocation(new ItemStack(ProtoItems.KING_SLAYER_SWORD.get()));
-        // 首领倒下 → 入侵结束、台词逐句播报、传送门开始收束
-        if (this.level() instanceof ServerLevel serverLevel) {
+        // 诛王剑在首次借魂倒下时已掉过一次；只有未触发过复活（魂匣先毁/被剑封印）
+        // 的战斗才在这里掉落，避免一把剑重复出现。
+        if (!this.swordDropped) {
+            this.swordDropped = true;
+            this.spawnAtLocation(new ItemStack(ProtoItems.KING_SLAYER_SWORD.get()));
+        }
+        // 首领倒下 → 入侵结束、台词逐句播报、传送门开始收束。
+        // 通关后由魂匣重新召唤的法师再次阵亡时，不再重复播结局/收门。
+        if (this.level() instanceof ServerLevel serverLevel
+                && !SoulInvasionState.get(serverLevel).isFinished()) {
             EndingSequence.start(serverLevel);
         }
         super.die(source);

@@ -2,6 +2,7 @@ package com.lrpe.magiccloak.undead;
 
 import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.proto.ProtoSounds;
+import com.lrpe.magiccloak.realm.RealmDimensions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -32,7 +33,39 @@ import java.util.List;
  */
 public final class NecromancerSpells {
 
+    /**
+     * 王座厅内部可用边界（世界坐标，结构原点 x=-30、z=0，外墙在结构 x0~1/59~60、z63~64）。
+     * 闪现落点必须收在墙内，避免法师相位到厅外/前广场甚至卡出地图。
+     */
+    private static final double HALL_MIN_X = -28.0;
+    private static final double HALL_MAX_X = 28.0;
+    private static final double HALL_MIN_Z = 2.0;
+    private static final double HALL_MAX_Z = 62.0;
+
+    /** 只有法师当前位于王座厅周边时才启用边界；主世界/其他场地的测试召唤不受限。 */
+    private static final double HALL_NEAR_MIN_X = -36.0;
+    private static final double HALL_NEAR_MAX_X = 36.0;
+    private static final double HALL_NEAR_MIN_Z = -14.0;
+    private static final double HALL_NEAR_MAX_Z = 72.0;
+
     private NecromancerSpells() {
+    }
+
+    /**
+     * 闪现落点是否合法：在亡灵领域王座厅附近时，落点必须位于厅墙之内；
+     * 其他维度/远离大厅的位置不额外限制。
+     */
+    private static boolean blinkInsideArena(ServerLevel level, Necromancer boss, double x, double z) {
+        if (!level.dimension().equals(RealmDimensions.UNDEAD_REALM)) {
+            return true;
+        }
+        boolean nearHall = boss.getX() > HALL_NEAR_MIN_X && boss.getX() < HALL_NEAR_MAX_X
+                && boss.getZ() > HALL_NEAR_MIN_Z && boss.getZ() < HALL_NEAR_MAX_Z;
+        if (!nearHall) {
+            return true;
+        }
+        return x >= HALL_MIN_X && x <= HALL_MAX_X
+                && z >= HALL_MIN_Z && z <= HALL_MAX_Z;
     }
 
     /** 暗影弹：从胸口射向目标，命中扣血并留下灵魂粒子。 */
@@ -229,6 +262,9 @@ public final class NecromancerSpells {
                 double cx = target.getX() + Math.cos(angle) * radius;
                 double cy = target.getY();
                 double cz = target.getZ() + Math.sin(angle) * radius;
+                if (!blinkInsideArena(level, boss, cx, cz)) {
+                    continue;
+                }
                 if (level.noCollision(boss, box.move(cx - origin.x, cy - origin.y, cz - origin.z))) {
                     x = cx;
                     y = cy;

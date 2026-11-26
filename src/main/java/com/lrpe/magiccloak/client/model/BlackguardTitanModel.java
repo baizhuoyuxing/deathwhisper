@@ -33,6 +33,7 @@ import java.util.Map;
 public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
 
     private static final float DEG = Mth.DEG_TO_RAD;
+    private static final float TWO_PI = (float) (Math.PI * 2.0);
     private static final String ANIMATION_RESOURCE =
             "/assets/magiccloak/animations/blackguard_titan.animation.json";
 
@@ -583,7 +584,6 @@ public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
                           float ageInTicks, float netHeadYaw, float headPitch) {
         resetPose();
 
-        float move = Mth.clamp(limbSwingAmount, 0.0F, 1.0F);
         float ageSeconds = ageInTicks / 20.0F;
 
         Clip idle = CLIPS.get("idle");
@@ -591,12 +591,24 @@ public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
             applyClip(idle, ageSeconds, 1.0F);
         }
 
-        // 走路：用 limbSwing 的周期相位采样，保证脚步和实际位移同频；按移动量混入。
+        // 走路：只靠 limbSwingAmount 当权重时，0.22 速度的重甲怪常常只有 0.2~0.3，
+        // 腿会按 1/4 幅度混进 idle 的 ±1.6° 微动里，看起来就是"腿不动、整体滑行"。
+        // 这里再用实体水平速度兜底，并把权重放大到可读幅度，保证一走就看得见。
+        float horizontalSpeed = (float) entity.getDeltaMovement().horizontalDistance();
+        float move = Mth.clamp(Math.max(limbSwingAmount, horizontalSpeed * 20.0F), 0.0F, 1.0F);
+        float gaitWeight = Mth.clamp(move * 2.0F, 0.0F, 1.0F);
+
         Clip walk = CLIPS.get("walk");
-        if (walk != null && move > 0.01F) {
-            float cycle = Mth.positiveModulo(limbSwing, (float) (Math.PI * 2.0));
-            float walkTime = (cycle / (float) (Math.PI * 2.0)) * walk.length;
-            applyClip(walk, walkTime, move);
+        if (walk != null && move > 0.02F) {
+            float phase;
+            if (limbSwingAmount > 0.05F) {
+                phase = Mth.positiveModulo(limbSwing, TWO_PI) / TWO_PI;
+            } else {
+                // 相位兜底：walkAnimation 没推进但实体确实在位移时，用时间驱动循环，
+                // 避免腿僵在某一帧。1.4 秒一圈接近该 clip 的自有长度。
+                phase = Mth.positiveModulo(ageSeconds / walk.length, 1.0F);
+            }
+            applyClip(walk, phase * walk.length, gaitWeight, 1.3F);
         }
 
         // 攻击：swingProgress 0..1 线性映射到整段 attack；快速淡入避免起手跳变。
@@ -626,6 +638,10 @@ public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
     }
 
     private void applyClip(Clip clip, float time, float weight) {
+        applyClip(clip, time, weight, 1.0F);
+    }
+
+    private void applyClip(Clip clip, float time, float weight, float rotScale) {
         if (clip == null || weight <= 0.0F) {
             return;
         }
@@ -639,9 +655,9 @@ public class BlackguardTitanModel extends HierarchicalModel<BlackguardTitan> {
 
             float[] rotation = sample(channel.rotation, time, clip.loop, clip.length);
             if (rotation != null) {
-                float x = rotation[0] * DEG;
-                float y = rotation[1] * DEG;
-                float z = rotation[2] * DEG;
+                float x = rotation[0] * DEG * rotScale;
+                float y = rotation[1] * DEG * rotScale;
+                float z = rotation[2] * DEG * rotScale;
                 if (weight >= 1.0F) {
                     part.xRot = x;
                     part.yRot = y;

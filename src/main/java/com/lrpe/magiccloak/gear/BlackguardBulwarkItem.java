@@ -2,15 +2,21 @@ package com.lrpe.magiccloak.gear;
 
 import com.lrpe.magiccloak.MagicCloak;
 import com.lrpe.magiccloak.proto.ProtoItems;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.crafting.Ingredient;
+
+import java.util.List;
 
 /**
  * 殓骸黑盾：沿用原版盾牌的举盾动作、格挡角度和物品展示变换。
@@ -48,5 +54,15 @@ public class BlackguardBulwarkItem extends ShieldItem {
     public EquipmentSlot getUsedSlot(LivingEntity entity) {
         return entity.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND
                 ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+    }
+
+    /** 格挡特效说明。 */
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context,
+                                List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.magiccloak.blackguard_bulwark.desc_block")
+                .withStyle(ChatFormatting.DARK_GREEN));
+        tooltip.add(Component.translatable("item.magiccloak.blackguard_bulwark.desc_perfect")
+                .withStyle(ChatFormatting.DARK_PURPLE));
     }
 }

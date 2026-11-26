@@ -45,6 +45,18 @@ public class SoulInvasionState extends SavedData {
     /** 王座厅是否已经在亡灵领域落成；结构只摆一次，避免每次触发都重铺几千个方块。 */
     private boolean arenaBuilt = false;
 
+    /**
+     * 王座厅柱网精简版本：0=仍是原始 3×3 粗柱；{@code >=1} 表示已执行过
+     * {@link HallPillarTrim} 的对应版本。调整柱网规则后递增版本即可对老存档重跑。
+     */
+    private int hallTrimVersion = 0;
+
+    /**
+     * 王座厅「金碧辉煌」装修版本：0=原始黑石沙厅；{@code >=1} 已执行
+     * {@link HallRenovation} 的对应版本（拆门垛、金道红毯、包金、暖光等）。
+     */
+    private int hallRenoVersion = 0;
+
     public static SoulInvasionState create() {
         return new SoulInvasionState();
     }
@@ -56,6 +68,8 @@ public class SoulInvasionState extends SavedData {
         state.lastAccruedDay = tag.contains("last_accrued_day") ? tag.getLong("last_accrued_day") : -1L;
         state.bossSpawned = tag.getBoolean("boss_spawned");
         state.arenaBuilt = tag.getBoolean("arena_built");
+        state.hallTrimVersion = tag.getInt("hall_trim_version");
+        state.hallRenoVersion = tag.getInt("hall_reno_version");
         return state;
     }
 
@@ -95,6 +109,28 @@ public class SoulInvasionState extends SavedData {
     /** 标记王座厅已建好，之后不再重复摆放。 */
     public void markArenaBuilt() {
         arenaBuilt = true;
+        setDirty();
+    }
+
+    /** 王座厅柱网精简版本（0=未精简）。 */
+    public int getHallTrimVersion() {
+        return hallTrimVersion;
+    }
+
+    /** 记录柱网精简已执行到的版本。 */
+    public void setHallTrimVersion(int version) {
+        this.hallTrimVersion = version;
+        setDirty();
+    }
+
+    /** 王座厅装修版本（0=未装修）。 */
+    public int getHallRenoVersion() {
+        return hallRenoVersion;
+    }
+
+    /** 记录王座厅装修已执行到的版本。 */
+    public void setHallRenoVersion(int version) {
+        this.hallRenoVersion = version;
         setDirty();
     }
 
@@ -232,6 +268,8 @@ public class SoulInvasionState extends SavedData {
         tag.putLong("last_accrued_day", lastAccruedDay);
         tag.putBoolean("boss_spawned", bossSpawned);
         tag.putBoolean("arena_built", arenaBuilt);
+        tag.putInt("hall_trim_version", hallTrimVersion);
+        tag.putInt("hall_reno_version", hallRenoVersion);
         return tag;
     }
 }

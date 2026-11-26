@@ -3,81 +3,81 @@
     "category": "hostile",
     "subtitle": "subtitles.entity.magiccloak.undead_puppet.ambient",
     "sounds": [
-      { "name": "magiccloak:mob/undead_puppet/ambient", "volume": 1.25, "pitch": 0.85 },
-      { "name": "magiccloak:mob/undead_puppet/ambient2", "volume": 1.25, "pitch": 0.88 },
-      { "name": "magiccloak:mob/undead_puppet/ambient3", "volume": 1.25, "pitch": 0.82 }
+      { "name": "magiccloak:mob/undead_puppet/ambient", "volume": 0.45, "pitch": 0.85 },
+      { "name": "magiccloak:mob/undead_puppet/ambient2", "volume": 0.45, "pitch": 0.88 },
+      { "name": "magiccloak:mob/undead_puppet/ambient3", "volume": 0.45, "pitch": 0.82 }
     ]
   },
   "entity.magiccloak.undead_puppet.hurt": {
     "category": "hostile",
     "subtitle": "subtitles.entity.magiccloak.undead_puppet.hurt",
     "sounds": [
-      { "name": "magiccloak:mob/undead_puppet/hurt", "volume": 1.4, "pitch": 0.9 },
-      { "name": "magiccloak:mob/undead_puppet/hurt2", "volume": 1.4, "pitch": 0.94 },
-      { "name": "magiccloak:mob/undead_puppet/hurt3", "volume": 1.4, "pitch": 0.87 }
+      { "name": "magiccloak:mob/undead_puppet/hurt", "volume": 0.55, "pitch": 0.9 },
+      { "name": "magiccloak:mob/undead_puppet/hurt2", "volume": 0.55, "pitch": 0.94 },
+      { "name": "magiccloak:mob/undead_puppet/hurt3", "volume": 0.55, "pitch": 0.87 }
     ]
   },
   "entity.magiccloak.undead_puppet.death": {
     "category": "hostile",
     "subtitle": "subtitles.entity.magiccloak.undead_puppet.death",
     "sounds": [
-      { "name": "magiccloak:mob/undead_puppet/death", "volume": 1.4, "pitch": 0.85 },
-      { "name": "magiccloak:mob/undead_puppet/death2", "volume": 1.4, "pitch": 0.88 },
-      { "name": "magiccloak:mob/undead_puppet/death3", "volume": 1.4, "pitch": 0.82 }
+      { "name": "magiccloak:mob/undead_puppet/death", "volume": 0.65, "pitch": 0.85 },
+      { "name": "magiccloak:mob/undead_puppet/death2", "volume": 0.65, "pitch": 0.88 },
+      { "name": "magiccloak:mob/undead_puppet/death3", "volume": 0.65, "pitch": 0.82 }
     ]
   },
   "entity.magiccloak.wraith_archer.ambient": {
     "category": "hostile",
     "subtitle": "subtitles.entity.magiccloak.wraith_archer.ambient",
     "sounds": [
-      { "name": "magiccloak:mob/wraith_archer/ambient", "volume": 1.2, "pitch": 1.0 },
-      { "name": "magiccloak:mob/wraith_archer/ambient2", "volume": 1.2, "pitch": 1.04 },
-      { "name": "magiccloak:mob/wraith_archer/ambient3", "volume": 1.2, "pitch": 0.97 }
+      { "name": "magiccloak:mob/wraith_archer/ambient", "volume": 0.4, "pitch": 1.0 },
+      { "name": "magiccloak:mob/wraith_archer/ambient2", "volume": 0.4, "pitch": 1.04 },
+      { "name": "magiccloak:mob/wraith_archer/ambient3", "volume": 0.4, "pitch": 0.97 }
     ]
   },
   "entity.magiccloak.wraith_archer.hurt": {
     "category": "hostile",
     "subtitle": "subtitles.entity.magiccloak.wraith_archer.hurt",
     "sounds": [
-      { "name": "magiccloak:mob/wraith_archer/hurt", "volume": 1.35, "pitch": 1.05 },
-      { "name": "magiccloak:mob/wraith_archer/hurt2", "volume": 1.35, "pitch": 1.09 },
-      { "name": "magiccloak:mob/wraith_archer/hurt3", "volume": 1.35, "pitch": 1.02 }
+      { "name": "magiccloak:mob/wraith_archer/hurt", "volume": 0.5, "pitch": 1.05 },
+      { "name": "magiccloak:mob/wraith_archer/hurt2", "volume": 0.5, "pitch": 1.09 },
+      { "name": "magiccloak:mob/wraith_archer/hurt3", "volume": 0.5, "pitch": 1.02 }
     ]
   },
   "entity.magiccloak.wraith_archer.death": {
     "category": "hostile",
     "subtitle": "subtitles.entity.magiccloak.wraith_archer.death",
     "sounds": [
-      { "name": "magiccloak:mob/wraith_archer/death", "volume": 1.4, "pitch": 1.0 },
-      { "name": "magiccloak:mob/wraith_archer/death2", "volume": 1.4, "pitch": 1.04 },
-      { "name": "magiccloak:mob/wraith_archer/death3", "volume": 1.4, "pitch": 0.97 }
+      { "name": "magiccloak:mob/wraith_archer/death", "volume": 0.6, "pitch": 1.0 },
+      { "name": "magiccloak:mob/wraith_archer/death2", "volume": 0.6, "pitch": 1.04 },
+      { "name": "magiccloak:mob/wraith_archer/death3", "volume": 0.6, "pitch": 0.97 }
     ]
   },
   "entity.magiccloak.blackguard_titan.ambient": {
     "category": "hostile",
     "subtitle": "subtitles.entity.magiccloak.blackguard_titan.ambient",
     "sounds": [
-      { "name": "magiccloak:mob/blackguard_titan/ambient", "volume": 1.5, "pitch": 0.75 },
-      { "name": "magiccloak:mob/blackguard_titan/ambient2", "volume": 1.5, "pitch": 0.78 },
-      { "name": "magiccloak:mob/blackguard_titan/ambient3", "volume": 1.5, "pitch": 0.73 }
+      { "name": "magiccloak:mob/blackguard_titan/ambient", "volume": 0.6, "pitch": 0.95 },
+      { "name": "magiccloak:mob/blackguard_titan/ambient2", "volume": 0.6, "pitch": 0.98 },
+      { "name": "magiccloak:mob/blackguard_titan/ambient3", "volume": 0.6, "pitch": 0.92 }
     ]
   },
   "entity.magiccloak.blackguard_titan.hurt": {
     "category": "hostile",
     "subtitle": "subtitles.entity.magiccloak.blackguard_titan.hurt",
     "sounds": [
-      { "name": "magiccloak:mob/blackguard_titan/hurt", "volume": 1.6, "pitch": 0.7 },
-      { "name": "magiccloak:mob/blackguard_titan/hurt2", "volume": 1.6, "pitch": 0.73 },
-      { "name": "magiccloak:mob/blackguard_titan/hurt3", "volume": 1.6, "pitch": 0.68 }
+      { "name": "magiccloak:mob/blackguard_titan/hurt", "volume": 0.7, "pitch": 0.98 },
+      { "name": "magiccloak:mob/blackguard_titan/hurt2", "volume": 0.7, "pitch": 1.02 },
+      { "name": "magiccloak:mob/blackguard_titan/hurt3", "volume": 0.7, "pitch": 0.95 }
     ]
   },
   "entity.magiccloak.blackguard_titan.death": {
     "category": "hostile",
     "subtitle": "subtitles.entity.magiccloak.blackguard_titan.death",
     "sounds": [
-      { "name": "magiccloak:mob/blackguard_titan/death", "volume": 1.6, "pitch": 0.8 },
-      { "name": "magiccloak:mob/blackguard_titan/death2", "volume": 1.6, "pitch": 0.83 },
-      { "name": "magiccloak:mob/blackguard_titan/death3", "volume": 1.6, "pitch": 0.78 }
+      { "name": "magiccloak:mob/blackguard_titan/death", "volume": 0.8, "pitch": 0.95 },
+      { "name": "magiccloak:mob/blackguard_titan/death2", "volume": 0.8, "pitch": 0.98 },
+      { "name": "magiccloak:mob/blackguard_titan/death3", "volume": 0.8, "pitch": 0.92 }
     ]
   },
   "entity.magiccloak.necromancer.ambient": {

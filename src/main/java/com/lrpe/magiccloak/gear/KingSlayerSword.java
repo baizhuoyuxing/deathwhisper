@@ -3,13 +3,21 @@ package com.lrpe.magiccloak.gear;
 import com.lrpe.magiccloak.MagicCloak;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
@@ -17,7 +25,10 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 诛王剑：斩杀亡灵法师后得到的战利品，属性略高于四凝之剑。
@@ -70,8 +81,69 @@ public class KingSlayerSword extends SwordItem {
     public static final ResourceLocation ATTACK_DAMAGE_ID =
             ResourceLocation.fromNamespaceAndPath(MagicCloak.MODID, "king_slayer_attack_damage");
 
+    /** 主动·血焰斩：冷却 4 秒，扇形范围伤害 + 强击退。 */
+    public static final int SLASH_COOLDOWN_TICKS = 80;
+    public static final double SLASH_RANGE = 6.0;
+    public static final float SLASH_DAMAGE = 9.0F;
+
     public KingSlayerSword(Properties properties) {
         super(TIER, properties.attributes(buildAttributes()));
+    }
+
+    /**
+     * 右键血焰斩：扫出一道扇形血焰，对前方约 6 格、60° 内的所有活体造成伤害并击退。
+     * 伤害来源是玩家普攻，因此能正常触发命中吸血、击杀成长与对亡灵法师的封印判定。
+     */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.pass(stack);
+        }
+
+        if (!level.isClientSide) {
+            Vec3 eye = player.getEyePosition();
+            Vec3 look = player.getLookAngle();
+            AABB searchBox = player.getBoundingBox().inflate(SLASH_RANGE);
+            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, searchBox,
+                    e -> e != player && e.isAlive() && !e.isSpectator())) {
+                Vec3 to = target.getEyePosition().subtract(eye);
+                double distance = to.length();
+                if (distance > SLASH_RANGE) {
+                    continue;
+                }
+                // 贴身（1.5 格内）不看朝向，避免贴脸空斩；远处要求落在约 60° 扇形内
+                if (distance > 1.5 && to.normalize().dot(look) < 0.5) {
+                    continue;
+                }
+                target.hurt(player.damageSources().playerAttack(player), SLASH_DAMAGE);
+                target.knockback(0.9, player.getX() - target.getX(), player.getZ() - target.getZ());
+            }
+
+            if (level instanceof ServerLevel server) {
+                // 沿视线铺开的血焰弧
+                for (int i = 0; i < 18; i++) {
+                    double t = i / 17.0;
+                    double dist = 1.2 + t * 4.2;
+                    double spread = (t - 0.5) * 2.2;
+                    Vec3 base = eye.add(look.scale(dist));
+                    Vec3 right = Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F)
+                            .scale(spread);
+                    server.sendParticles(ParticleTypes.CRIMSON_SPORE,
+                            base.x + right.x, base.y - 0.3 + right.y, base.z + right.z,
+                            1, 0.02, 0.02, 0.02, 0.0);
+                }
+                server.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.2F, 0.6F);
+                server.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.7F, 0.7F);
+            }
+
+            player.getCooldowns().addCooldown(this, SLASH_COOLDOWN_TICKS);
+        }
+
+        player.swing(hand);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
     private static ItemAttributeModifiers buildAttributes() {
@@ -88,9 +160,20 @@ public class KingSlayerSword extends SwordItem {
                 .build();
     }
 
-    /** 剑铭：一行紫色斜体的伏笔。 */
+    /** 技能说明 + 剑铭。 */
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.magiccloak.king_slayer_sword.ability_active")
+                .withStyle(ChatFormatting.RED));
+        tooltip.add(Component.translatable("item.magiccloak.king_slayer_sword.ability_undead")
+                .withStyle(ChatFormatting.DARK_GREEN));
+        tooltip.add(Component.translatable("item.magiccloak.king_slayer_sword.ability_lifesteal")
+                .withStyle(ChatFormatting.DARK_RED));
+        tooltip.add(Component.translatable("item.magiccloak.king_slayer_sword.ability_growth")
+                .withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("item.magiccloak.king_slayer_sword.ability_seal")
+                .withStyle(ChatFormatting.DARK_PURPLE));
+        tooltip.add(Component.empty());
         tooltip.add(Component.translatable("item.magiccloak.king_slayer_sword.lore")
                 .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
     }

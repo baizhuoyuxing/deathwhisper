@@ -9,6 +9,7 @@ import com.lrpe.magiccloak.proto.ProtoCreativeTab;
 import com.lrpe.magiccloak.proto.ProtoEntities;
 import com.lrpe.magiccloak.proto.ProtoItems;
 import com.lrpe.magiccloak.proto.ProtoSounds;
+import com.lrpe.magiccloak.realm.RealmBlockEntities;
 import com.lrpe.magiccloak.realm.RealmBlocks;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -35,8 +36,9 @@ public class MagicCloak {
         ForgeStationMenuTypes.MENUS.register(modEventBus);
         // 自定义配方序列化器（严格有序配方，仅铸剑台一条）
         ModRecipeSerializers.RECIPE_SERIALIZERS.register(modEventBus);
-        // 阶段 4：亡灵领域悲怨沙方块
+        // 阶段 4：亡灵领域悲怨沙方块与魂匣
         RealmBlocks.BLOCKS.register(modEventBus);
         RealmBlocks.BLOCK_ITEMS.register(modEventBus);
+        RealmBlockEntities.BLOCK_ENTITIES.register(modEventBus);
     }
 }

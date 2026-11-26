@@ -42,16 +42,14 @@ public final class EndingSequence {
     /** 最后一句台词播完后，再等多久开始推门（60 tick = 3 秒）。 */
     private static final int COLLAPSE_AFTER_LAST_LINE = 60;
 
-    /** 首领台词的语言键，按顺序逐句播报。 */
+    /** 首领台词的语言键，按顺序逐句播报（真死亡收束，共 6 句）。 */
     private static final List<String> LINES = List.of(
             "magiccloak.ending.line1",
             "magiccloak.ending.line2",
             "magiccloak.ending.line3",
             "magiccloak.ending.line4",
             "magiccloak.ending.line5",
-            "magiccloak.ending.line6",
-            "magiccloak.ending.line7",
-            "magiccloak.ending.line8");
+            "magiccloak.ending.line6");
 
     /** 荒原整片区域的检索框（世界边界 1000×1000，这里留足余量）。 */
     private static final AABB REALM_AREA = new AABB(-1000.0, -256.0, -1000.0, 1000.0, 512.0, 1000.0);

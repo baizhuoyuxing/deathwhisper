@@ -45,6 +45,7 @@ public class ProtoCreativeTab {
                         output.accept(new ItemStack(ProtoItems.BLACKGUARD_BULWARK.get()));
                         output.accept(new ItemStack(ForgeStationBlocks.FORGE_STATION_ITEM.get()));
                         output.accept(new ItemStack(RealmBlocks.SORROW_SAND_ITEM.get()));
+                        output.accept(new ItemStack(RealmBlocks.SOUL_PHYLACTERY_ITEM.get()));
                     })
                     .build());
 }

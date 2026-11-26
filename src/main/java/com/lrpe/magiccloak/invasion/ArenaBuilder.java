@@ -89,6 +89,10 @@ public final class ArenaBuilder {
         if (placed) {
             sampleLog(realm, origin, size);
             state.markArenaBuilt();
+            // 结构原样落盘后立刻把过粗过密的骨柱改细改疏（版本标记写入存档）。
+            HallPillarTrim.trimAfterBuild(realm);
+            // 随后做黑金红装修（金道红毯/包金/暖光/入口加宽）。
+            HallRenovation.applyAfterBuild(realm, baseY);
         }
         return placed;
     }
