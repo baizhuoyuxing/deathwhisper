@@ -129,5 +129,11 @@
   "book.magiccloak.page6": "Their souls did not vanish.\nThey condensed into four cores:\nwind, forest, fire, mountain.\n\nScattered across the world,\nthey sleep in outposts, ruins\nand the deep of dungeons,\nwaiting to be picked up again.",
   "book.magiccloak.page7.title": "Awakening\n",
   "book.magiccloak.page7": "But no seal lasts forever.\n\nNow undead puppets walk\nthe overworld, hunting\nall living things, taking souls,\nand feeding them to portals\nthat feed the lord in the abyss.\n\nHe is waking, bit by bit.\nWhen the seal breaks,\nthe undead legion will come again.",
-  "book.magiccloak.page8": "You who read this page\nare the one chosen.\n\nGather the four soul cores,\nforge the Sword of Four Condensations.\n\nOnly that blade can break\nthe necromancer's deathless body.\n\nBefore the seal gives way,\ngo, and this time\nend it with your own hands."
+  "book.magiccloak.page8": "You who read this page\nare the one chosen.\n\nGather the four soul cores,\nforge the Sword of Four Condensations.\n\nOnly that blade can break\nthe necromancer's deathless body.\n\nBefore the seal gives way,\ngo, and this time\nend it with your own hands.",
+  "magiccloak.gate.opened": "The wasteland gate opened at X:%s Y:%s Z:%s",
+  "magiccloak.gate.closed": "The wasteland gate has closed",
+  "magiccloak.gate.blocked.dimension": "The wasteland gate can only be opened or closed in the overworld",
+  "magiccloak.gate.blocked.realm_occupied": "Someone is still in the wasteland; cannot close the gate",
+  "magiccloak.gate.blocked.no_realm": "The dead realm is unreachable right now",
+  "magiccloak.gate.blocked.not_found": "No gate of yours is open nearby"
 }

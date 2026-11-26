@@ -80,6 +80,11 @@ public class RealmPortalEntity extends Entity {
     /** 仅服务端：收束计时；-1 表示尚未开始。 */
     private int collapseTick = -1;
 
+    /** 玩家用《亡语残卷》手动开出的门（通关后），可再次下蹲右键关闭。 */
+    private boolean playerMade = false;
+    /** 开门玩家；关闭时按此归属回收整对门。 */
+    private java.util.UUID ownerUuid;
+
     public RealmPortalEntity(EntityType<?> type, Level level) {
         super(type, level);
     }
@@ -100,6 +105,21 @@ public class RealmPortalEntity extends Entity {
 
     public int getGateType() {
         return this.gateType;
+    }
+
+    /** 标记为玩家手动开出的门，并记录归属玩家。 */
+    public void markPlayerMade(java.util.UUID owner) {
+        this.playerMade = true;
+        this.ownerUuid = owner;
+    }
+
+    public boolean isPlayerMade() {
+        return this.playerMade;
+    }
+
+    /** 归属玩家；非玩家门返回 {@code null}。 */
+    public java.util.UUID getOwnerUuid() {
+        return this.ownerUuid;
     }
 
     /** 开始结局收束：门体逐渐放大，放大到极限时吞掉玩家并自行消失。 */
@@ -260,6 +280,14 @@ public class RealmPortalEntity extends Entity {
         this.targetX = tag.getDouble("target_x");
         this.targetY = tag.getDouble("target_y");
         this.targetZ = tag.getDouble("target_z");
+        this.playerMade = tag.getBoolean("player_made");
+        if (tag.contains("owner_uuid")) {
+            try {
+                this.ownerUuid = java.util.UUID.fromString(tag.getString("owner_uuid"));
+            } catch (IllegalArgumentException ignored) {
+                this.ownerUuid = null;
+            }
+        }
     }
 
     @Override
@@ -271,6 +299,10 @@ public class RealmPortalEntity extends Entity {
         tag.putDouble("target_x", this.targetX);
         tag.putDouble("target_y", this.targetY);
         tag.putDouble("target_z", this.targetZ);
+        tag.putBoolean("player_made", this.playerMade);
+        if (this.ownerUuid != null) {
+            tag.putString("owner_uuid", this.ownerUuid.toString());
+        }
     }
 
     /** 入侵门持久化，重启后仍在。 */

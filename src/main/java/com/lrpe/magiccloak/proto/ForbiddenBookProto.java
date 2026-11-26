@@ -1,5 +1,6 @@
 package com.lrpe.magiccloak.proto;
 
+import com.lrpe.magiccloak.invasion.PlayerRealmGate;
 import com.lrpe.magiccloak.story.StoryState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -41,6 +42,10 @@ public class ForbiddenBookProto extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
                 && level instanceof ServerLevel serverLevel) {
+            // 通关后：下蹲右键开关通往亡灵领域的门（未通关时仍然是翻书）
+            if (player.isShiftKeyDown() && PlayerRealmGate.handle(serverLevel, serverPlayer)) {
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            }
             serverPlayer.connection.send(new ClientboundOpenBookPacket(hand));
 
             // 首次右键打开书：开启全局模组流程（仅首次返回 true）

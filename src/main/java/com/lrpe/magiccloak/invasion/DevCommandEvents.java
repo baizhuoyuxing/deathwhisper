@@ -60,6 +60,29 @@ public class DevCommandEvents {
                     return Command.SINGLE_SUCCESS;
                 }));
 
+        // 调试：直接把入侵状态推到「已结束」，用于验证通关后的荒原之门等后置内容
+        root.then(Commands.literal("finish")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    SoulInvasionState.get(context.getSource().getServer().overworld()).finish();
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("入侵状态已置为结束（不播放结局演出）"),
+                            true);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
+        // 调试：等价于「通关后用书下蹲右键」，走同一个 PlayerRealmGate 入口
+        root.then(Commands.literal("gate")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    boolean handled = PlayerRealmGate.handle(context.getSource().getLevel(), player);
+                    context.getSource().sendSuccess(
+                            () -> Component.literal(handled ? "已切换荒原之门" : "尚未通关，荒原之门不可用"),
+                            true);
+                    return handled ? Command.SINGLE_SUCCESS : 0;
+                }));
+
         root.then(Commands.literal("soul")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.argument("amount",
