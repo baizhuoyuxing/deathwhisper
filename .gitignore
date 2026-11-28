@@ -26,3 +26,7 @@ run-data
 repo
 # run logs
 *.log
+
+# stray run logs
+*.err
+*.log.err
