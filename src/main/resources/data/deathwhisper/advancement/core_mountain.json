@@ -1,0 +1,19 @@
+{
+  "parent": "deathwhisper:root",
+  "display": {
+    "icon": { "id": "deathwhisper:mountain_core" },
+    "title": { "translate": "advancements.deathwhisper.core_mountain.title" },
+    "description": { "translate": "advancements.deathwhisper.core_mountain.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "deathwhisper:mountain_core" }] }
+    }
+  },
+  "requirements": [["has_core"]]
+}

@@ -1,0 +1,30 @@
+{
+  "type": "deathwhisper:strict_shaped",
+  "category": "misc",
+  "key": {
+    "W": {
+      "item": "deathwhisper:wind_core"
+    },
+    "F": {
+      "item": "deathwhisper:forest_core"
+    },
+    "R": {
+      "item": "deathwhisper:fire_core"
+    },
+    "M": {
+      "item": "deathwhisper:mountain_core"
+    },
+    "T": {
+      "item": "minecraft:crafting_table"
+    }
+  },
+  "pattern": [
+    " W ",
+    "RTM",
+    " F "
+  ],
+  "result": {
+    "count": 1,
+    "id": "deathwhisper:forge_station"
+  }
+}

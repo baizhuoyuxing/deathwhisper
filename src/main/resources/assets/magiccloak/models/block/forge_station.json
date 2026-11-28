@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "bottom": "magiccloak:block/forge_station_bottom",
-    "side": "magiccloak:block/forge_station_side",
-    "top": "magiccloak:block/forge_station_top"
-  }
-}

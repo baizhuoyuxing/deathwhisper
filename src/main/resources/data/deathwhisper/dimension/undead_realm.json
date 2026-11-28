@@ -1,0 +1,11 @@
+{
+  "type": "deathwhisper:undead_realm",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "deathwhisper:dead_silent_wasteland"
+    },
+    "settings": "deathwhisper:undead_realm"
+  }
+}

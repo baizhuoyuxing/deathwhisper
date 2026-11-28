@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "materials",
+  "ingredients": [
+    { "item": "deathwhisper:pterosaur_bone" },
+    { "item": "minecraft:flint" }
+  ],
+  "result": {
+    "count": 2,
+    "id": "deathwhisper:sharpened_bone"
+  }
+}

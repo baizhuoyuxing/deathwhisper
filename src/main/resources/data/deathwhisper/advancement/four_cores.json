@@ -1,0 +1,32 @@
+{
+  "parent": "deathwhisper:root",
+  "display": {
+    "icon": { "id": "deathwhisper:wind_core" },
+    "title": { "translate": "advancements.deathwhisper.four_cores.title" },
+    "description": { "translate": "advancements.deathwhisper.four_cores.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "wind": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "deathwhisper:wind_core" }] }
+    },
+    "forest": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "deathwhisper:forest_core" }] }
+    },
+    "fire": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "deathwhisper:fire_core" }] }
+    },
+    "mountain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "deathwhisper:mountain_core" }] }
+    }
+  },
+  "requirements": [["wind"], ["forest"], ["fire"], ["mountain"]]
+}
+

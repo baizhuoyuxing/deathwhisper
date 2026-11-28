@@ -2,8 +2,8 @@ import os
 from PIL import Image
 
 N = 16
-BASE = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak"
-BLOCK_DIR = os.path.join(BASE, "src", "main", "resources", "assets", "magiccloak", "textures", "block")
+BASE = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper"
+BLOCK_DIR = os.path.join(BASE, "src", "main", "resources", "assets", "deathwhisper", "textures", "block")
 os.makedirs(BLOCK_DIR, exist_ok=True)
 
 COLORS = {

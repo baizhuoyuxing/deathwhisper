@@ -1,0 +1,19 @@
+{
+  "parent": "deathwhisper:root",
+  "display": {
+    "icon": { "id": "deathwhisper:wind_core" },
+    "title": { "translate": "advancements.deathwhisper.core_wind.title" },
+    "description": { "translate": "advancements.deathwhisper.core_wind.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "deathwhisper:wind_core" }] }
+    }
+  },
+  "requirements": [["has_core"]]
+}

@@ -1,0 +1,22 @@
+{
+  "parent": "deathwhisper:craft_sword",
+  "display": {
+    "icon": { "id": "deathwhisper:sorrow_sand" },
+    "title": { "translate": "advancements.deathwhisper.enter_realm.title" },
+    "description": { "translate": "advancements.deathwhisper.enter_realm.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "enter_realm": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "from": "minecraft:overworld",
+        "to": "deathwhisper:undead_realm"
+      }
+    }
+  }
+}
+

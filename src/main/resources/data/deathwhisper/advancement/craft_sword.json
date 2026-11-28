@@ -1,0 +1,21 @@
+{
+  "parent": "deathwhisper:four_cores",
+  "display": {
+    "icon": { "id": "deathwhisper:quad_condensation_sword" },
+    "title": { "translate": "advancements.deathwhisper.craft_sword.title" },
+    "description": { "translate": "advancements.deathwhisper.craft_sword.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "deathwhisper:quad_condensation_sword" }]
+      }
+    }
+  }
+}
+

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "deathwhisper:block/forge_station_bottom",
+    "side": "deathwhisper:block/forge_station_side",
+    "top": "deathwhisper:block/forge_station_top"
+  }
+}

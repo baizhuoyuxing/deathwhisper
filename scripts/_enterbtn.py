@@ -1,6 +1,6 @@
 from PIL import Image
 
-img = Image.open(r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak\build\preview\dmg4_sel_check.png").convert("RGB")
+img = Image.open(r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper\build\preview\dmg4_sel_check.png").convert("RGB")
 OX, OY = 533, 300
 
 # 放宽：找比背景(约20)亮的像素，扫描客户区 y=340..400, x=20..330

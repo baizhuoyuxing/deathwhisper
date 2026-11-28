@@ -1,0 +1,19 @@
+{
+  "parent": "deathwhisper:root",
+  "display": {
+    "icon": { "id": "deathwhisper:forest_core" },
+    "title": { "translate": "advancements.deathwhisper.core_forest.title" },
+    "description": { "translate": "advancements.deathwhisper.core_forest.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "deathwhisper:forest_core" }] }
+    }
+  },
+  "requirements": [["has_core"]]
+}

@@ -1,0 +1,21 @@
+{
+  "parent": "deathwhisper:enter_realm",
+  "display": {
+    "icon": { "id": "deathwhisper:necromancer_egg" },
+    "title": { "translate": "advancements.deathwhisper.kill_boss.title" },
+    "description": { "translate": "advancements.deathwhisper.kill_boss.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "kill_necromancer": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": { "type": "deathwhisper:necromancer" }
+      }
+    }
+  }
+}
+

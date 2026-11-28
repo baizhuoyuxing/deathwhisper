@@ -1,6 +1,6 @@
 from PIL import Image
 
-img = Image.open(r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak\build\preview\dmg4_worldsel2.png").convert("RGB")
+img = Image.open(r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper\build\preview\dmg4_worldsel2.png").convert("RGB")
 OX, OY = 533, 300
 CW, CH = 862, 488
 

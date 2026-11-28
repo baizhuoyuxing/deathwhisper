@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": { "id": "deathwhisper:forbidden_book_proto" },
+    "title": { "translate": "advancements.deathwhisper.root.title" },
+    "description": { "translate": "advancements.deathwhisper.root.description" },
+    "background": "minecraft:textures/gui/advancements/backgrounds/stone.png",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "deathwhisper:forbidden_book_proto" }]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "deathwhisper:broken_hilt",
+      "deathwhisper:forge_station",
+      "deathwhisper:soul_fire_arrow"
+    ]
+  }
+}
+

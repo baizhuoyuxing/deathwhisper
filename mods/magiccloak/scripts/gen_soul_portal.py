@@ -3,7 +3,7 @@ from PIL import Image
 
 random.seed(20261116)
 N = 16
-OUT = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak\src\main\resources\assets\magiccloak\textures\entity\soul_portal.png"
+OUT = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper\src\main\resources\assets\deathwhisper\textures\entity\soul_portal.png"
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 img = Image.new("RGBA", (N, N), (0, 0, 0, 0))

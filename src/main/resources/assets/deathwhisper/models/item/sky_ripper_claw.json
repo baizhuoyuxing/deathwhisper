@@ -1,0 +1,1 @@
+{ "parent": "minecraft:item/handheld", "textures": { "layer0": "deathwhisper:item/sky_ripper_claw" } }

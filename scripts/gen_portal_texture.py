@@ -4,7 +4,7 @@ from PIL import Image
 
 random.seed(20261116)
 
-OUT = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak\src\main\resources\assets\magiccloak\textures\block\minor_portal.png"
+OUT = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper\src\main\resources\assets\deathwhisper\textures\block\minor_portal.png"
 
 # 暗紫能量调色板（深 -> 亮）
 BASE = (18, 12, 28)

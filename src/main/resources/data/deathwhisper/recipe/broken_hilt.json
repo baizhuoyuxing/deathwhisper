@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "pattern": [
+    " N",
+    " N",
+    "NN"
+  ],
+  "result": {
+    "count": 1,
+    "id": "deathwhisper:broken_hilt"
+  }
+}

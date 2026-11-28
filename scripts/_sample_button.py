@@ -1,6 +1,6 @@
 from PIL import Image
 
-img = Image.open(r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak\build\preview\dmg4_worldsel2.png").convert("RGB")
+img = Image.open(r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper\build\preview\dmg4_worldsel2.png").convert("RGB")
 
 # 打印 y=465 上 x=750..1160 的像素，每 10 个采样
 print("== horizontal y=465 ==")

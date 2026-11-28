@@ -2,9 +2,9 @@ import os
 from PIL import Image
 
 N = 16
-BASE = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak"
+BASE = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper"
 EMERALD = os.path.join(BASE, "build", "preview", "ref_emerald.png")
-OUTDIR = os.path.join(BASE, "src", "main", "resources", "assets", "magiccloak", "textures", "item")
+OUTDIR = os.path.join(BASE, "src", "main", "resources", "assets", "deathwhisper", "textures", "item")
 os.makedirs(OUTDIR, exist_ok=True)
 
 # 绿宝石原始颜色 -> 角色（保持其切面明暗关系，仅替换色相）

@@ -1,0 +1,164 @@
+{
+  "entity.deathwhisper.undead_puppet.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.undead_puppet.ambient",
+    "sounds": [
+      { "name": "deathwhisper:mob/undead_puppet/ambient", "volume": 0.45, "pitch": 0.85 },
+      { "name": "deathwhisper:mob/undead_puppet/ambient2", "volume": 0.45, "pitch": 0.88 },
+      { "name": "deathwhisper:mob/undead_puppet/ambient3", "volume": 0.45, "pitch": 0.82 }
+    ]
+  },
+  "entity.deathwhisper.undead_puppet.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.undead_puppet.hurt",
+    "sounds": [
+      { "name": "deathwhisper:mob/undead_puppet/hurt", "volume": 0.55, "pitch": 0.9 },
+      { "name": "deathwhisper:mob/undead_puppet/hurt2", "volume": 0.55, "pitch": 0.94 },
+      { "name": "deathwhisper:mob/undead_puppet/hurt3", "volume": 0.55, "pitch": 0.87 }
+    ]
+  },
+  "entity.deathwhisper.undead_puppet.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.undead_puppet.death",
+    "sounds": [
+      { "name": "deathwhisper:mob/undead_puppet/death", "volume": 0.65, "pitch": 0.85 },
+      { "name": "deathwhisper:mob/undead_puppet/death2", "volume": 0.65, "pitch": 0.88 },
+      { "name": "deathwhisper:mob/undead_puppet/death3", "volume": 0.65, "pitch": 0.82 }
+    ]
+  },
+  "entity.deathwhisper.wraith_archer.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.wraith_archer.ambient",
+    "sounds": [
+      { "name": "deathwhisper:mob/wraith_archer/ambient", "volume": 0.4, "pitch": 1.0 },
+      { "name": "deathwhisper:mob/wraith_archer/ambient2", "volume": 0.4, "pitch": 1.04 },
+      { "name": "deathwhisper:mob/wraith_archer/ambient3", "volume": 0.4, "pitch": 0.97 }
+    ]
+  },
+  "entity.deathwhisper.wraith_archer.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.wraith_archer.hurt",
+    "sounds": [
+      { "name": "deathwhisper:mob/wraith_archer/hurt", "volume": 0.5, "pitch": 1.05 },
+      { "name": "deathwhisper:mob/wraith_archer/hurt2", "volume": 0.5, "pitch": 1.09 },
+      { "name": "deathwhisper:mob/wraith_archer/hurt3", "volume": 0.5, "pitch": 1.02 }
+    ]
+  },
+  "entity.deathwhisper.wraith_archer.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.wraith_archer.death",
+    "sounds": [
+      { "name": "deathwhisper:mob/wraith_archer/death", "volume": 0.6, "pitch": 1.0 },
+      { "name": "deathwhisper:mob/wraith_archer/death2", "volume": 0.6, "pitch": 1.04 },
+      { "name": "deathwhisper:mob/wraith_archer/death3", "volume": 0.6, "pitch": 0.97 }
+    ]
+  },
+  "entity.deathwhisper.blackguard_titan.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.blackguard_titan.ambient",
+    "sounds": [
+      { "name": "deathwhisper:mob/blackguard_titan/ambient", "volume": 0.6, "pitch": 0.95 },
+      { "name": "deathwhisper:mob/blackguard_titan/ambient2", "volume": 0.6, "pitch": 0.98 },
+      { "name": "deathwhisper:mob/blackguard_titan/ambient3", "volume": 0.6, "pitch": 0.92 }
+    ]
+  },
+  "entity.deathwhisper.blackguard_titan.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.blackguard_titan.hurt",
+    "sounds": [
+      { "name": "deathwhisper:mob/blackguard_titan/hurt", "volume": 0.7, "pitch": 0.98 },
+      { "name": "deathwhisper:mob/blackguard_titan/hurt2", "volume": 0.7, "pitch": 1.02 },
+      { "name": "deathwhisper:mob/blackguard_titan/hurt3", "volume": 0.7, "pitch": 0.95 }
+    ]
+  },
+  "entity.deathwhisper.blackguard_titan.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.blackguard_titan.death",
+    "sounds": [
+      { "name": "deathwhisper:mob/blackguard_titan/death", "volume": 0.8, "pitch": 0.95 },
+      { "name": "deathwhisper:mob/blackguard_titan/death2", "volume": 0.8, "pitch": 0.98 },
+      { "name": "deathwhisper:mob/blackguard_titan/death3", "volume": 0.8, "pitch": 0.92 }
+    ]
+  },
+  "entity.deathwhisper.necromancer.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.necromancer.ambient",
+    "sounds": [
+      { "name": "deathwhisper:mob/necromancer/ambient", "volume": 1.35, "pitch": 0.9 },
+      { "name": "deathwhisper:mob/necromancer/ambient2", "volume": 1.35, "pitch": 0.94 },
+      { "name": "deathwhisper:mob/necromancer/ambient3", "volume": 1.35, "pitch": 0.87 }
+    ]
+  },
+  "entity.deathwhisper.necromancer.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.necromancer.hurt",
+    "sounds": [
+      { "name": "deathwhisper:mob/necromancer/hurt", "volume": 1.4, "pitch": 1.0 },
+      { "name": "deathwhisper:mob/necromancer/hurt2", "volume": 1.4, "pitch": 1.04 },
+      { "name": "deathwhisper:mob/necromancer/hurt3", "volume": 1.4, "pitch": 0.97 }
+    ]
+  },
+  "entity.deathwhisper.necromancer.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.necromancer.death",
+    "sounds": [
+      { "name": "deathwhisper:mob/necromancer/death", "volume": 1.5, "pitch": 0.85 },
+      { "name": "deathwhisper:mob/necromancer/death2", "volume": 1.5, "pitch": 0.88 },
+      { "name": "deathwhisper:mob/necromancer/death3", "volume": 1.5, "pitch": 0.82 }
+    ]
+  },
+  "entity.deathwhisper.necromancer.bolt": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.necromancer.bolt",
+    "sounds": [
+      { "name": "deathwhisper:mob/necromancer_skill/bolt", "volume": 1.2, "pitch": 1.0 },
+      { "name": "deathwhisper:mob/necromancer_skill/bolt2", "volume": 1.2, "pitch": 1.04 },
+      { "name": "deathwhisper:mob/necromancer_skill/bolt3", "volume": 1.2, "pitch": 0.97 }
+    ]
+  },
+  "entity.deathwhisper.necromancer.vortex": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.necromancer.vortex",
+    "sounds": [
+      { "name": "deathwhisper:mob/necromancer_skill/vortex", "volume": 1.45, "pitch": 0.95 },
+      { "name": "deathwhisper:mob/necromancer_skill/vortex2", "volume": 1.45, "pitch": 0.99 },
+      { "name": "deathwhisper:mob/necromancer_skill/vortex3", "volume": 1.45, "pitch": 0.92 }
+    ]
+  },
+  "entity.deathwhisper.necromancer.gaze": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.necromancer.gaze",
+    "sounds": [
+      { "name": "deathwhisper:mob/necromancer_skill/gaze", "volume": 1.3, "pitch": 0.9 },
+      { "name": "deathwhisper:mob/necromancer_skill/gaze2", "volume": 1.3, "pitch": 0.94 },
+      { "name": "deathwhisper:mob/necromancer_skill/gaze3", "volume": 1.3, "pitch": 0.87 }
+    ]
+  },
+  "entity.deathwhisper.necromancer.summon": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.necromancer.summon",
+    "sounds": [
+      { "name": "deathwhisper:mob/necromancer_skill/summon", "volume": 1.35, "pitch": 0.9 },
+      { "name": "deathwhisper:mob/necromancer_skill/summon2", "volume": 1.35, "pitch": 0.94 },
+      { "name": "deathwhisper:mob/necromancer_skill/summon3", "volume": 1.35, "pitch": 0.87 }
+    ]
+  },
+  "entity.deathwhisper.necromancer.blink": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.necromancer.blink",
+    "sounds": [
+      { "name": "deathwhisper:mob/necromancer_skill/blink", "volume": 1.15, "pitch": 0.85 },
+      { "name": "deathwhisper:mob/necromancer_skill/blink2", "volume": 1.15, "pitch": 0.88 },
+      { "name": "deathwhisper:mob/necromancer_skill/blink3", "volume": 1.15, "pitch": 0.82 }
+    ]
+  },
+  "entity.deathwhisper.necromancer.phase": {
+    "category": "hostile",
+    "subtitle": "subtitles.entity.deathwhisper.necromancer.phase",
+    "sounds": [
+      { "name": "deathwhisper:mob/necromancer_skill/phase", "volume": 1.6, "pitch": 0.85 },
+      { "name": "deathwhisper:mob/necromancer_skill/phase2", "volume": 1.6, "pitch": 0.88 },
+      { "name": "deathwhisper:mob/necromancer_skill/phase3", "volume": 1.6, "pitch": 0.82 }
+    ]
+  }
+}

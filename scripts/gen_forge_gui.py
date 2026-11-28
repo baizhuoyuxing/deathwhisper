@@ -128,10 +128,10 @@ for x in range(8, 170):
     px[x, INV_TOP - 12] = (38, 32, 54)
     px[x, INV_TOP - 11] = (22, 18, 32)
 
-out = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak\src\main\resources\assets\magiccloak\textures\gui\forge_station_gui.png"
+out = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper\src\main\resources\assets\deathwhisper\textures\gui\forge_station_gui.png"
 img.save(out)
 print("saved", out)
 zoom = img.resize((W * 4, H * 4), Image.NEAREST)
-zp = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak\build\preview\forge_gui_zoom.png"
+zp = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper\build\preview\forge_gui_zoom.png"
 zoom.save(zp)
 print("zoom", zp, "hotbar center y =", HB_Y)

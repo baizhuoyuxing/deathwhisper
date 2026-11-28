@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "materials",
+  "ingredients": [
+    { "item": "deathwhisper:blackguard_fragment" },
+    { "item": "deathwhisper:blackguard_fragment" },
+    { "item": "minecraft:iron_ingot" }
+  ],
+  "result": {
+    "count": 1,
+    "id": "deathwhisper:riveted_black_plate"
+  }
+}

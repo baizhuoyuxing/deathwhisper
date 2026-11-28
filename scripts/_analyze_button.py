@@ -1,7 +1,7 @@
 from PIL import Image
 import os
 
-base = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak"
+base = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper"
 im = Image.open(os.path.join(base, "build", "preview", "ss_worldsel5.png")).convert("RGB")
 W, H = im.size
 print("size", W, H)

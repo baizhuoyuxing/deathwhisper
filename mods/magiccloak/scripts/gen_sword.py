@@ -4,9 +4,9 @@ import zipfile
 from PIL import Image
 
 N = 16
-BASE = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak"
+BASE = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper"
 JAR = os.path.join(BASE, ".gradle", "caches", "minecraft", "versions", "1.21.1", "client.jar")
-OUT = os.path.join(BASE, "src", "main", "resources", "assets", "magiccloak", "textures", "item", "quad_condensation_sword.png")
+OUT = os.path.join(BASE, "src", "main", "resources", "assets", "deathwhisper", "textures", "item", "quad_condensation_sword.png")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 # 四元素 dark/mid/light

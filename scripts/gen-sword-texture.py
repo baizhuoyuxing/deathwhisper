@@ -3,9 +3,9 @@
 import os
 from PIL import Image
 
-MOD_ROOT = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak"
+MOD_ROOT = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper"
 OUT_DIR = os.path.join(MOD_ROOT, "src", "main", "resources",
-                       "assets", "magiccloak", "textures", "item")
+                       "assets", "deathwhisper", "textures", "item")
 PREVIEW_DIR = os.path.join(MOD_ROOT, "build", "preview")
 
 PALETTE = {

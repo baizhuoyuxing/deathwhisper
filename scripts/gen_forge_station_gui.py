@@ -8,10 +8,10 @@ from PIL import Image
 
 random.seed(20261117)
 
-MOD_ROOT = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\magiccloak"
+MOD_ROOT = r"C:\Users\LRPE0\Doubao\chats\2026-11-14\new-chat\mc-mod-workspace\mods\deathwhisper"
 OUT_PATH = os.path.join(
     MOD_ROOT, "src", "main", "resources",
-    "assets", "magiccloak", "textures", "gui", "forge_station.png",
+    "assets", "deathwhisper", "textures", "gui", "forge_station.png",
 )
 PREVIEW_DIR = os.path.join(MOD_ROOT, "build", "preview")
 

@@ -1,4 +1,4 @@
-# 亡语 · 死寂荒原（magiccloak）
+# 亡语 · 死寂荒原（deathwhisper）
 
 Minecraft **1.21.1** · **NeoForge 21.1.266** · 作者 **百灼** · 协议 MIT
 
@@ -43,14 +43,14 @@ Minecraft **1.21.1** · **NeoForge 21.1.266** · 作者 **百灼** · 协议 MIT
 ## 安装
 
 1. 安装 Minecraft 1.21.1 + NeoForge 21.1.266（或 21.1.60 以上的 21.1.x）。
-2. 把 `magiccloak-1.0.0.jar` 放进 `.minecraft/mods/`。
+2. 把 `deathwhisper-1.0.0.jar` 放进 `.minecraft/mods/`。
 3. 无前置模组依赖；首次进档提示「实验性功能」属正常，原因是模组自带自定义维度与结构。
 
 ## 从源码构建
 
 ```bash
 ./gradlew build
-# 产物：build/libs/magiccloak-1.0.0.jar
+# 产物：build/libs/deathwhisper-1.0.0.jar
 ```
 
 需要 JDK 21。开发环境变量（MC / NeoForge 版本区间）都在 `gradle.properties` 里。
@@ -59,15 +59,15 @@ Minecraft **1.21.1** · **NeoForge 21.1.266** · 作者 **百灼** · 协议 MIT
 
 | 命令 | 作用 |
 | --- | --- |
-| `/magiccloak wave` | 手动触发一次入侵潮（与正式开门同一套配置） |
-| `/magiccloak` | 查看子命令帮助 |
+| `/deathwhisper wave` | 手动触发一次入侵潮（与正式开门同一套配置） |
+| `/deathwhisper` | 查看子命令帮助 |
 
 ## 目录结构
 
 ```
-src/main/java/com/lrpe/magiccloak/   源码（invasion / undead / item / block / worldgen …）
-src/main/resources/assets/magiccloak/ 模型、纹理、音效、语言文件
-src/main/resources/data/magiccloak/   结构 nbt、战利品表、维度与 biome 数据
+src/main/java/com/lrpe/deathwhisper/   源码（invasion / undead / item / block / worldgen …）
+src/main/resources/assets/deathwhisper/ 模型、纹理、音效、语言文件
+src/main/resources/data/deathwhisper/   结构 nbt、战利品表、维度与 biome 数据
 scripts/                              纹理与结构的生成脚本（Python）
 AUDIO_CREDITS.md                      音效来源存档（全部 CC0）
 ```
