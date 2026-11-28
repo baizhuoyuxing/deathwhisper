@@ -62,8 +62,11 @@ public class SkeletalPterosaur extends Monster {
     /** 叼不动的高度上限（格）。 */
     private static final double CARRY_HEIGHT_LIMIT = 2.2;
 
-    /** 搜索猎物的半径。 */
-    private static final double PREY_RANGE = 56.0;
+    /** 搜索猎物的半径（与 FOLLOW_RANGE 对齐：128 格）。 */
+    private static final double PREY_RANGE = 128.0;
+
+    /** 大范围实体扫描的节流间隔（tick），避免每 tick 扫描 256 立方区域。 */
+    private static final int PREY_SCAN_INTERVAL = 10;
 
     /** 搜索傀儡的半径：叼起后要尽量全图找到投放点，取足够大的范围。 */
     private static final double PUPPET_RANGE = 160.0;
@@ -208,7 +211,7 @@ public class SkeletalPterosaur extends Monster {
                 .add(Attributes.MAX_HEALTH, 8.0)
                 .add(Attributes.ATTACK_DAMAGE, 2.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.35)
-                .add(Attributes.FOLLOW_RANGE, 48.0)
+                .add(Attributes.FOLLOW_RANGE, 128.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.0);
     }
 
@@ -451,7 +454,7 @@ public class SkeletalPterosaur extends Monster {
             this.setTarget(null);
             target = null;
         }
-        if (target == null) {
+        if (target == null && this.tickCount % PREY_SCAN_INTERVAL == 0) {
             target = this.findPrey();
             if (target != null) {
                 this.setTarget(target);
