@@ -27,3 +27,11 @@ description='''《亡语：死寂荒原》是一款中世纪亡灵题材冒险�
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
+
+# 依赖：Curios API（饰品/插槽系统，生产环境需另行安装）
+[[dependencies.${mod_id}]]
+    modId="curios"
+    type="required"
+    versionRange="[9.5.1,)"
+    ordering="AFTER"
+    side="BOTH"
