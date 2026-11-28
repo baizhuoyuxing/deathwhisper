@@ -42,8 +42,8 @@ public final class HallPillarTrim {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("magiccloak/HallTrim");
 
-    /** 当前精简规则版本；写入存档，>= 此值表示无需再跑。v2：门口两对柱彻底删除。 */
-    public static final int VERSION = 2;
+    /** 当前精简规则版本；写入存档，>= 此值表示无需再跑。v3：删门口最近的一对；v4：删中轴门内巨柱。 */
+    public static final int VERSION = 4;
 
     /**
      * 左半厅 11 根柱的中心（结构坐标 x,z），按从入口到王座的顺序。
@@ -63,14 +63,20 @@ public final class HallPillarTrim {
             {24, 55}  // 10 删（王座框旁）
     };
 
-    /** 保留并削细的柱索引；其余拆除柱身。v2 起门口两对（0、2）也移除，只留中后段。 */
-    private static final Set<Integer> KEEP = Set.of(4, 6);
+    /** 保留并削细的柱索引；其余拆除柱身。v3 只留最后一对（z40）。 */
+    private static final Set<Integer> KEEP = Set.of(6);
 
     /**
      * 连柱础、包金、束环一起彻底清除的柱索引（用于门口遮挡视野的柱）。
      * 仅这些柱删除 y1~2 的柱础；其他已拆柱保留矮础以承托营火/形成遗址层次。
      */
-    private static final Set<Integer> FULL_REMOVE = Set.of(0, 2);
+    private static final Set<Integer> FULL_REMOVE = Set.of(0, 2, 4);
+
+    /**
+     * 中轴门内那根 3×3 骨柱（结构坐标 x29~31 / z11~13）——不在两侧柱列里，单独处理。
+     * 它正挡在门口正中央的红毯通道上，整体（含柱础）拆除。
+     */
+    private static final int[] CENTER_PILLAR = {30, 12};
 
     /** 玩家 z 到达此值（接近厅门）后才处理，避免在前置广场强制加载整厅区块。 */
     private static final int TRIGGER_Z = -8;
@@ -123,6 +129,8 @@ public final class HallPillarTrim {
             changed += processPillar(realm, ArenaBuilder.ORIGIN_X + cx, cz, thin, fullRemove);
             changed += processPillar(realm, ArenaBuilder.ORIGIN_X + (60 - cx), cz, thin, fullRemove);
         }
+        // 中轴门内巨柱：整根连柱础清除。
+        changed += processPillar(realm, ArenaBuilder.ORIGIN_X + CENTER_PILLAR[0], CENTER_PILLAR[1], false, true);
         state.setHallTrimVersion(VERSION);
         LOGGER.info("[Arena] 柱网精简完成 version={}，改动方块 {} 个", VERSION, changed);
     }

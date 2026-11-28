@@ -111,19 +111,13 @@ public class PuppetSpawnerEvents {
     }
 
     /**
-     * 调试入口：无视剧情与收集期限制，立刻按「第 5 波」规格放出一波（6 傀儡 + 2 翼龙）。
+     * 调试入口：无视剧情与收集期限制，立刻按入侵潮规格放出一波
+     * （5 傀儡 + 2 黑铠 + 3 翼龙 + 3 射手），与正式开门的敌潮一致。
      *
-     * @return 实际生成数量（翼龙找不到空中落点时会少几只）
+     * @return 实际生成数量
      */
     public static int debugWave(ServerLevel level, ServerPlayer player) {
-        AABB box = AABB.ofSize(player.position(), 160.0, 160.0, 160.0);
-        int before = level.getEntitiesOfClass(UndeadPuppet.class, box).size()
-                + level.getEntitiesOfClass(SkeletalPterosaur.class, box).size();
-        spawnAroundPlayer(level, player);
-        spawnPterosaurs(level, player);
-        int after = level.getEntitiesOfClass(UndeadPuppet.class, box).size()
-                + level.getEntitiesOfClass(SkeletalPterosaur.class, box).size();
-        return after - before;
+        return InvasionManager.spawnInvasionWave(level, player.position());
     }
 
     /** 在玩家刷怪带内随机取环形位置，用高度图找地表并校验站立空间。 */

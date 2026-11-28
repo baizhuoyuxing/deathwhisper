@@ -505,7 +505,7 @@ public class Necromancer extends Monster {
 
     /** 阶段切换时的表现：硬直、音效与冲击波（视觉层由粒子/渲染补充）。 */
     protected void onStageChange() {
-        this.playSound(ProtoSounds.NECRO_PHASE.get(), 1.6F, 0.85F + this.stage.ordinal() * 0.1F);
+        this.playSound(ProtoSounds.NECRO_PHASE.get(), 1.0F, 0.85F + this.stage.ordinal() * 0.1F);
         this.getNavigation().stop();
     }
 
@@ -576,6 +576,18 @@ public class Necromancer extends Monster {
     @Override
     protected SoundEvent getDeathSound() {
         return ProtoSounds.NECRO_DEATH.get();
+    }
+
+    /** Boss 声量收到 0.7：压得住场，但不至于每次施法都糊耳朵。 */
+    @Override
+    protected float getSoundVolume() {
+        return 0.7F;
+    }
+
+    /** 待机声间隔 400 tick，别一直咕哝。 */
+    @Override
+    public int getAmbientSoundInterval() {
+        return 400;
     }
 
     @Override

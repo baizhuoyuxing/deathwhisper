@@ -229,6 +229,18 @@ public class SkeletalPterosaur extends Monster {
         return SoundEvents.PHANTOM_AMBIENT;
     }
 
+    /** 空中盘旋时声量压低，避免头顶一直呼啸。 */
+    @Override
+    protected float getSoundVolume() {
+        return 0.45F;
+    }
+
+    /** 待机声间隔拉到 500 tick。 */
+    @Override
+    public int getAmbientSoundInterval() {
+        return 500;
+    }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return SoundEvents.PHANTOM_HURT;
@@ -553,7 +565,7 @@ public class SkeletalPterosaur extends Monster {
             this.setWalking(false);
             this.entityData.set(DATA_BANK, 0.0F);
             this.entityData.set(DATA_PITCH, 0.0F);
-            this.playSound(SoundEvents.PHANTOM_FLAP, 0.7F, 0.8F);
+            this.playSound(SoundEvents.PHANTOM_FLAP, 0.35F, 0.8F);
         }
     }
 
@@ -820,7 +832,7 @@ public class SkeletalPterosaur extends Monster {
         if (isAquatic(target)) {
             this.grabTicks = GRAB_DURATION;
             this.entityData.set(DATA_GRABBING, true);
-            this.playSound(SoundEvents.PHANTOM_BITE, 1.0F, 1.2F);
+            this.playSound(SoundEvents.PHANTOM_BITE, 0.5F, 1.2F);
             target.hurt(this.damageSources().mobAttack(this), Float.MAX_VALUE);
             return true;
         }
@@ -848,7 +860,7 @@ public class SkeletalPterosaur extends Monster {
         this.carryCount++;
         this.grabTicks = GRAB_DURATION;
         this.entityData.set(DATA_GRABBING, true);
-        this.playSound(SoundEvents.PHANTOM_FLAP, 1.0F, 1.1F);
+        this.playSound(SoundEvents.PHANTOM_FLAP, 0.45F, 1.1F);
         return true;
     }
 
@@ -866,7 +878,7 @@ public class SkeletalPterosaur extends Monster {
         prey.setDeltaMovement(0.0, 0.0, 0.0);
         puppet.setTarget(prey);
         this.setTarget(prey);
-        this.playSound(SoundEvents.PHANTOM_AMBIENT, 0.8F, 1.4F);
+        this.playSound(SoundEvents.PHANTOM_AMBIENT, 0.4F, 1.4F);
     }
 
     /** 放下猎物。{@code keepTarget} 为真时翼龙继续追着它打。 */

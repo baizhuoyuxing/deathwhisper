@@ -87,7 +87,7 @@ public final class NecromancerSpells {
         target.hurt(boss.damageSources().indirectMagic(boss, boss), 3.0F);
 
         level.playSound(null, boss.getX(), boss.getY(), boss.getZ(),
-                ProtoSounds.NECRO_BOLT.get(), SoundSource.HOSTILE, 1.2F, 1.0F);
+                ProtoSounds.NECRO_BOLT.get(), SoundSource.HOSTILE, 0.9F, 1.0F);
     }
 
     /** 灵魂漩涡：半径 7 格内的玩家受伤、被推开并陷入缓慢。 */
@@ -112,7 +112,7 @@ public final class NecromancerSpells {
         }
 
         level.playSound(null, boss.getX(), boss.getY(), boss.getZ(),
-                ProtoSounds.NECRO_VORTEX.get(), SoundSource.HOSTILE, 1.45F, 0.95F);
+                ProtoSounds.NECRO_VORTEX.get(), SoundSource.HOSTILE, 1.05F, 0.95F);
     }
 
     /** 召唤亡灵军团：在身周环形生成 2 只黑铠殓骸。 */
@@ -128,7 +128,7 @@ public final class NecromancerSpells {
         level.sendParticles(ParticleTypes.SOUL,
                 boss.getX(), boss.getY() + 1.0, boss.getZ(), 48, 2.2, 0.8, 2.2, 0.08);
         level.playSound(null, boss.getX(), boss.getY(), boss.getZ(),
-                ProtoSounds.NECRO_SUMMON.get(), SoundSource.HOSTILE, 1.35F, 0.9F);
+                ProtoSounds.NECRO_SUMMON.get(), SoundSource.HOSTILE, 1.0F, 0.9F);
     }
 
     /**
@@ -178,7 +178,7 @@ public final class NecromancerSpells {
         level.sendParticles(ParticleTypes.SOUL,
                 eye.x, eye.y, eye.z, 16, 0.75, 0.75, 0.75, 0.01);
         level.playSound(null, boss.getX(), boss.getY(), boss.getZ(),
-                ProtoSounds.NECRO_GAZE.get(), SoundSource.HOSTILE, 1.3F, 0.9F);
+                ProtoSounds.NECRO_GAZE.get(), SoundSource.HOSTILE, 0.95F, 0.9F);
     }
 
     /**
@@ -214,7 +214,7 @@ public final class NecromancerSpells {
             level.sendParticles(ParticleTypes.SQUID_INK,
                     mid.x, mid.y, mid.z, 12, 0.4, 0.4, 0.4, 0.02);
             level.playSound(null, boss.getX(), boss.getY(), boss.getZ(),
-                    ProtoSounds.NECRO_BOLT.get(), SoundSource.HOSTILE, 1.1F, 1.35F);
+                    ProtoSounds.NECRO_BOLT.get(), SoundSource.HOSTILE, 0.8F, 1.35F);
         } else {
             // 落空：只在目标处散一小簇魂火，提示"刚才差点被打中"
             level.sendParticles(ParticleTypes.SOUL,
@@ -284,6 +284,6 @@ public final class NecromancerSpells {
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
                 x, y + 1.2, z, 36, 1.0, 1.6, 1.0, 0.05);
         level.playSound(null, x, y, z,
-                ProtoSounds.NECRO_BLINK.get(), SoundSource.HOSTILE, 1.15F, 0.85F);
+                ProtoSounds.NECRO_BLINK.get(), SoundSource.HOSTILE, 0.85F, 0.85F);
     }
 }

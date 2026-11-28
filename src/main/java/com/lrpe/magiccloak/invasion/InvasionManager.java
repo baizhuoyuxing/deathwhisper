@@ -6,10 +6,16 @@ import com.lrpe.magiccloak.network.BossBannerPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 系统 B 入侵触发：灵魂进度满后，在主世界生成亡灵潮、开启通往亡灵领域的正式入侵传送门，
@@ -20,11 +26,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public class InvasionManager {
 
-    /** 一波亡灵的数量。 */
-    private static final int WAVE_SIZE = 10;
+    private static final Logger LOGGER = LoggerFactory.getLogger("magiccloak/Invasion");
+
+    /** 入侵潮配置：5 傀儡 + 2 黑铠 + 3 翼龙 + 3 射手。 */
+    private static final int WAVE_PUPPETS = 5;
+    private static final int WAVE_BLACKGUARDS = 2;
+    private static final int WAVE_PTEROSAURS = 3;
+    private static final int WAVE_ARCHERS = 3;
     /** 亡灵在触发点周围生成的最小/最大半径。 */
     private static final double MIN_RADIUS = 5.0;
     private static final double MAX_RADIUS = 10.0;
+    /** 单只怪找落点的最大尝试次数。 */
+    private static final int SPAWN_ATTEMPTS = 10;
 
     /** 首领大字的显示时长（20 tick = 1 秒）。 */
     public static final int BANNER_TICKS = 40;
@@ -45,7 +58,7 @@ public class InvasionManager {
             ArenaBuilder.ensureBuilt(realm, state);
         }
 
-        spawnUndeadWave(level, center);
+        spawnInvasionWave(level, center.getCenter());
         BlockPos gate = buildMainPortal(level, center);
 
         if (spawnBossOnce(server, state)) {
@@ -84,35 +97,57 @@ public class InvasionManager {
         return true;
     }
 
-    private static void spawnUndeadWave(ServerLevel level, BlockPos center) {
-        for (int i = 0; i < WAVE_SIZE; i++) {
-            double angle = level.random.nextDouble() * Math.PI * 2.0;
-            double radius = MIN_RADIUS + level.random.nextDouble() * (MAX_RADIUS - MIN_RADIUS);
-            int x = center.getX() + (int) (Math.cos(angle) * radius);
-            int z = center.getZ() + (int) (Math.sin(angle) * radius);
-
-            BlockPos spawnPos = findGround(level, x, center.getY(), z);
-            if (spawnPos == null) {
-                continue;
-            }
-            // 入侵潮全部由模组亡灵傀儡组成，不再混入原版僵尸
-            ProtoEntities.UNDEAD_PUPPET.get().spawn(level, spawnPos, MobSpawnType.EVENT);
-        }
+    /**
+     * 在 center 周围放出一整波入侵亡灵（5 傀儡 + 2 黑铠 + 3 翼龙 + 3 射手）。
+     *
+     * <p>全部用 {@code EntityType.create} + {@code addFreshEntity} 直接落地，不经
+     * {@code FinalizeSpawn}，避免刷怪规则/地形判定让整波静默失败；落地位置由高度图决定并
+     * 校验碰撞盒，翼龙抬高 6 格；全部设为持久，玩家走远也不会消失。
+     *
+     * @return 实际生成数量
+     */
+    public static int spawnInvasionWave(ServerLevel level, Vec3 center) {
+        int puppets = spawnGround(level, center, ProtoEntities.UNDEAD_PUPPET.get(), WAVE_PUPPETS, 0);
+        int blackguards = spawnGround(level, center, ProtoEntities.BLACKGUARD_TITAN.get(), WAVE_BLACKGUARDS, 0);
+        int archers = spawnGround(level, center, ProtoEntities.WRAITH_ARCHER.get(), WAVE_ARCHERS, 0);
+        int pterosaurs = spawnGround(level, center, ProtoEntities.SKELETAL_PTEROSAUR.get(), WAVE_PTEROSAURS, 6);
+        LOGGER.info("[Invasion] 入侵潮：puppet={} blackguard={} archer={} pterosaur={}",
+                puppets, blackguards, archers, pterosaurs);
+        return puppets + blackguards + archers + pterosaurs;
     }
 
-    /** 从给定高度向下找固体方块，要求其上两格为空气，返回可站立位置。 */
-    private static BlockPos findGround(ServerLevel level, int x, int startY, int z) {
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, startY, z);
-        for (int dy = 0; dy < 8; dy++) {
-            BlockPos ground = cursor.setY(startY - dy);
-            BlockPos above = ground.above();
-            if (level.getBlockState(ground).isSolidRender(level, ground)
-                    && level.getBlockState(above).isAir()
-                    && level.getBlockState(above.above()).isAir()) {
-                return above.immutable();
+    /**
+     * 在环形区域里为 count 个实体找落点并生成。
+     *
+     * @param lift 相对地面的抬升（翼龙这类空中单位传 6，地面单位传 0）
+     */
+    private static <T extends Mob> int spawnGround(ServerLevel level, Vec3 center,
+                                                   EntityType<T> type, int count, int lift) {
+        int spawned = 0;
+        for (int i = 0; i < count; i++) {
+            for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
+                double angle = level.random.nextDouble() * Math.PI * 2.0;
+                double radius = MIN_RADIUS + level.random.nextDouble() * (MAX_RADIUS - MIN_RADIUS);
+                int x = Mth.floor(center.x + Math.cos(angle) * radius);
+                int z = Mth.floor(center.z + Math.sin(angle) * radius);
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + lift;
+                Vec3 pos = new Vec3(x + 0.5D, y, z + 0.5D);
+                if (!level.noCollision(type.getSpawnAABB(pos.x, pos.y, pos.z))) {
+                    continue;
+                }
+                T mob = type.create(level);
+                if (mob == null) {
+                    continue;
+                }
+                mob.moveTo(pos.x, pos.y, pos.z, level.random.nextFloat() * 360.0F, 0.0F);
+                mob.setPersistenceRequired();
+                if (level.addFreshEntity(mob)) {
+                    spawned++;
+                }
+                break;
             }
         }
-        return null;
+        return spawned;
     }
 
     /**

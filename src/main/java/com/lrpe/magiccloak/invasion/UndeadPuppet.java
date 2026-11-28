@@ -89,6 +89,18 @@ public class UndeadPuppet extends Zombie {
         return ProtoSounds.PUPPET_DEATH.get();
     }
 
+    /** 声量压到一半：成堆出现时不再糊成一片。 */
+    @Override
+    protected float getSoundVolume() {
+        return 0.5F;
+    }
+
+    /** 待机声间隔拉到 30 秒，避免几只傀儡轮流喘息。 */
+    @Override
+    public int getAmbientSoundInterval() {
+        return 600;
+    }
+
     @Override
     protected void registerGoals() {
         // 完全替换僵尸的默认目标，不调用 super.registerGoals()

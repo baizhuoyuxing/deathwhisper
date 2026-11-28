@@ -81,6 +81,18 @@ public class BlackguardTitan extends Monster {
         return ProtoSounds.TITAN_DEATH.get();
     }
 
+    /** 体型大、低频重，声量降到 0.65 刚好够压迫感又不轰头。 */
+    @Override
+    protected float getSoundVolume() {
+        return 0.65F;
+    }
+
+    /** 待机声间隔拉到 25 秒。 */
+    @Override
+    public int getAmbientSoundInterval() {
+        return 500;
+    }
+
     /**
      * 挥击动作时长：原版 6 tick（0.3 秒）太快，撑不起「举锤蓄力再砸」。
      * 拉长到 26 tick（1.3 秒），配合 {@link TitanSmashGoal} 的伤害延迟与额外间歇，
@@ -165,7 +177,7 @@ public class BlackguardTitan extends Monster {
             this.pendingHit = -1;
             this.pendingTarget = null;
             if (target != null && target.isAlive() && this.mob.isWithinMeleeAttackRange(target)) {
-                this.mob.playSound(SoundEvents.ANVIL_LAND, 1.0F, 0.85F);
+                this.mob.playSound(SoundEvents.ANVIL_LAND, 0.45F, 0.85F);
                 this.mob.doHurtTarget(target);
             }
         }
@@ -180,7 +192,7 @@ public class BlackguardTitan extends Monster {
             this.extraCooldown = EXTRA_COOLDOWN;
             this.mob.swing(InteractionHand.MAIN_HAND);
             // 举手起势的金属摩擦声
-            this.mob.playSound(SoundEvents.IRON_GOLEM_STEP, 1.0F, 0.65F);
+            this.mob.playSound(SoundEvents.IRON_GOLEM_STEP, 0.4F, 0.65F);
             this.pendingTarget = target;
             this.pendingHit = HIT_DELAY;
         }

@@ -87,6 +87,18 @@ public class WraithArcher extends Monster implements RangedAttackMob {
         return ProtoSounds.ARCHER_DEATH.get();
     }
 
+    /** 声量压到一半，成排时不再像一支乐队。 */
+    @Override
+    protected float getSoundVolume() {
+        return 0.5F;
+    }
+
+    /** 待机声间隔拉到 30 秒。 */
+    @Override
+    public int getAmbientSoundInterval() {
+        return 600;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -194,7 +206,7 @@ public class WraithArcher extends Monster implements RangedAttackMob {
         double dz = target.getZ() - this.getZ();
         // 速度 1.6、散射 6.0
         shard.shoot(dx, dy, dz, 1.6F, 6.0F);
-        this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F,
+        this.playSound(SoundEvents.SKELETON_SHOOT, 0.55F,
                 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
         this.level().addFreshEntity(shard);
     }
