@@ -44,14 +44,14 @@ Minecraft **1.21.1** · **NeoForge 21.1.266** · 作者 **百灼** · 协议 MIT
 
 1. 安装 Minecraft 1.21.1 + NeoForge 21.1.266（或 21.1.60 以上的 21.1.x）。
 2. 安装前置 [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios)（1.21.1 对应 9.5.1 或更新的 9.x）。
-3. 把 `deathwhisper-1.0.1.jar` 与 Curios jar 一起放进 `.minecraft/mods/`。
+3. 把 `deathwhisper-1.0.3.jar` 与 Curios jar 一起放进 `.minecraft/mods/`。
 4. 首次进档提示「实验性功能」属正常，原因是模组自带自定义维度与结构。
 
 ## 从源码构建
 
 ```bash
 ./gradlew build
-# 产物：build/libs/deathwhisper-1.0.1.jar
+# 产物：build/libs/deathwhisper-1.0.3.jar
 ```
 
 需要 JDK 21。开发环境变量（MC / NeoForge 版本区间）都在 `gradle.properties` 里。
@@ -61,6 +61,8 @@ Minecraft **1.21.1** · **NeoForge 21.1.266** · 作者 **百灼** · 协议 MIT
 | 命令 | 作用 |
 | --- | --- |
 | `/deathwhisper wave` | 手动触发一次入侵潮（与正式开门同一套配置） |
+| `/deathwhisper stele [数量] [半径]` | 在当前脚下周围立起荒原石碑（仅亡灵领域，默认 24 块 / 24 格） |
+| `/deathwhisper sweep` | 立刻清扫亡灵领域地上的掉落物（正常只在存档首次进入时自动清一次） |
 | `/deathwhisper` | 查看子命令帮助 |
 
 ## 目录结构
