@@ -48,11 +48,13 @@ public class SoulHarvestEvents {
                 victim.getX(), victim.getY() + victim.getBbHeight() * 0.5, victim.getZ(),
                 12, 0.3, 0.4, 0.3, 0.02);
 
-        // 开始引导：正前方召唤衍生传送门、原地静止 10 秒
+        // 开始引导：正前方召唤衍生传送门、原地静止 10 秒。
+        // 摄魂值按受害者体积算：普通 1，大型生物 10。
+        int soulValue = SoulValues.forVictim(victim);
         if (killer instanceof UndeadPuppet puppet) {
-            puppet.beginChanneling();
+            puppet.beginChanneling(soulValue);
         } else if (killer instanceof SkeletalPterosaur pterosaur) {
-            pterosaur.beginChanneling();
+            pterosaur.beginChanneling(soulValue);
         }
     }
 }

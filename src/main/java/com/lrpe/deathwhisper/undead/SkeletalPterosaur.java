@@ -62,11 +62,24 @@ public class SkeletalPterosaur extends Monster {
     /** 叼不动的高度上限（格）。 */
     private static final double CARRY_HEIGHT_LIMIT = 2.2;
 
-    /** 搜索猎物的半径（与 FOLLOW_RANGE 对齐：128 格）。 */
-    private static final double PREY_RANGE = 128.0;
+    /** 搜索猎物的半径：直径 128 格 ⇒ 半径 64 格。 */
+    private static final double PREY_RANGE = 64.0;
 
-    /** 大范围实体扫描的节流间隔（tick），避免每 tick 扫描 256 立方区域。 */
+    /** 大范围实体扫描的节流间隔（tick），避免每 tick 扫描大体积区域。 */
     private static final int PREY_SCAN_INTERVAL = 10;
+
+    /** 巡航抬升高度（格）：附近没有可攻击目标时，爬升到地形上方这么高再巡航。 */
+    private static final double CRUISE_LIFT = 30.0;
+
+    /** 巡航时的高度抖动范围（格），避免整群翼龙飞在同一个平面上。 */
+    private static final double CRUISE_JITTER = 4.0;
+
+    /** 低于巡航高度这么多格时，先直着爬升，不再贴地绕圈。 */
+    private static final double CRUISE_CLIMB_THRESHOLD = 8.0;
+
+    /** 单段巡航的水平距离范围（格）。 */
+    private static final double CRUISE_LEG_MIN = 30.0;
+    private static final double CRUISE_LEG_MAX = 60.0;
 
     /** 搜索傀儡的半径：叼起后要尽量全图找到投放点，取足够大的范围。 */
     private static final double PUPPET_RANGE = 160.0;
@@ -154,6 +167,9 @@ public class SkeletalPterosaur extends Monster {
 
     /** 取魂引导剩余 tick。 */
     private int channelTicks;
+
+    /** 本次引导结束后推进的灵魂点数：普通猎物 1，大型猎物 10。 */
+    private int channelSoulValue = 1;
 
     /** 引导中的灵魂传送门。 */
     private SoulPortalEntity ownedPortal;
@@ -696,15 +712,22 @@ public class SkeletalPterosaur extends Monster {
     }
 
     /**
-     * 自由巡航：每次挑一个 30–60 格外的落点飞过去，到了再换下一个。
+     * 自由巡航：附近没有可攻击目标时，先爬升到地形上方 {@link #CRUISE_LIFT} 格，
+     * 再每次挑一个 30–60 格外的落点飞过去，到了再换下一个（随机换向、随机高度抖动）。
+     *
+     * <p>巡航期间不锁死航线：每 {@link #PREY_SCAN_INTERVAL} tick 扫一次
+     * 直径 128 格内的活体，一旦出现猎物立刻中止巡航转入追击。
      *
      * <p>早期版本把翼龙拴在出生点附近的小圈里盘旋，看起来像被看不见的绳子拽着；
      * 现在它自己在大范围里换方向，巡逻感更像真正的空中猎手。
      */
     private void roamFreely() {
-        if (this.wanderTarget == null || this.distanceToSqr(this.wanderTarget) < 100.0) {
+        double cruiseY = this.cruiseAltitude();
+        if (this.wanderTarget == null
+                || this.distanceToSqr(this.wanderTarget) < 100.0
+                || Math.abs(this.wanderTarget.y - cruiseY) > CRUISE_CLIMB_THRESHOLD) {
             double angle = this.random.nextDouble() * Math.PI * 2.0;
-            double radius = 30.0 + this.random.nextDouble() * 30.0;
+            double radius = CRUISE_LEG_MIN + this.random.nextDouble() * (CRUISE_LEG_MAX - CRUISE_LEG_MIN);
             int tx = Mth.floor(this.getX() + Math.cos(angle) * radius);
             int tz = Mth.floor(this.getZ() + Math.sin(angle) * radius);
             int groundY;
@@ -713,10 +736,39 @@ public class SkeletalPterosaur extends Monster {
             } else {
                 groundY = Mth.floor(this.getY());
             }
-            double ty = groundY + 8.0 + this.random.nextDouble() * 10.0;
+            // 巡航高度：地形之上 30 格，再加 0~4 格抖动，让整群翼龙不在同一平面上
+            double ty = groundY + CRUISE_LIFT + this.random.nextDouble() * CRUISE_JITTER;
             this.wanderTarget = new Vec3(tx + 0.5, ty, tz + 0.5);
         }
+        // 低于巡航高度太多就先垂直爬升，别贴着地面一路绕过去
+        if (this.getY() < cruiseY - CRUISE_CLIMB_THRESHOLD) {
+            this.climbToCruise(cruiseY);
+            return;
+        }
         this.glideTo(this.wanderTarget, 0.85);
+    }
+
+    /** 当前所在位置的地表之上 {@link #CRUISE_LIFT} 格，即本次巡航的目标高度。 */
+    private double cruiseAltitude() {
+        if (this.level() instanceof ServerLevel level) {
+            int x = Mth.floor(this.getX());
+            int z = Mth.floor(this.getZ());
+            int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            return groundY + CRUISE_LIFT;
+        }
+        return this.getY();
+    }
+
+    /** 垂直爬升到巡航高度：保留少量水平惯性，抬头，不参与水平寻点。 */
+    private void climbToCruise(double cruiseY) {
+        Vec3 v = this.getDeltaMovement();
+        double vy = Mth.clamp((cruiseY - this.getY()) * 0.05, 0.05, 0.32);
+        this.setDeltaMovement(v.x * 0.85, vy, v.z * 0.85);
+        // 抬头：沿用 glideTo 的符号约定，爬升时俯仰取负值
+        this.entityData.set(DATA_PITCH,
+                Mth.lerp(0.3F, this.entityData.get(DATA_PITCH), -MAX_PITCH * 0.8F));
+        this.entityData.set(DATA_BANK,
+                Mth.lerp(0.3F, this.entityData.get(DATA_BANK), 0.0F));
     }
 
     /** 叼着猎物时的飞行速度（格/tick，约 7 格/秒），比空载略慢，保证叼得稳、到得了。 */
@@ -1026,11 +1078,15 @@ public class SkeletalPterosaur extends Monster {
 
     // ==================== 取魂 ====================
 
-    /** 击杀后开始引导：在身前召出灵魂传送门，悬停 10 秒。 */
-    public void beginChanneling() {
+    /** 击杀后开始引导：在身前召出灵魂传送门，悬停 10 秒。
+     *
+     * @param soulValue 本次引导结束后推进的灵魂点数（普通 1，大型 10）
+     */
+    public void beginChanneling(int soulValue) {
         if (this.channelTicks > 0 || this.carried != null || !(this.level() instanceof ServerLevel level)) {
             return;
         }
+        this.channelSoulValue = Math.max(1, soulValue);
         float rot = this.getYRot() * Mth.DEG_TO_RAD;
         double dx = -Mth.sin(rot) * 1.6;
         double dz = Mth.cos(rot) * 1.6;
@@ -1069,10 +1125,11 @@ public class SkeletalPterosaur extends Monster {
         }
         if (this.level() instanceof ServerLevel level) {
             SoulInvasionState state = SoulInvasionState.get(level);
-            if (state.isCollecting() && state.addSoul(1)) {
+            if (state.isCollecting() && state.addSoul(this.channelSoulValue)) {
                 com.lrpe.deathwhisper.invasion.InvasionManager.trigger(level, this.blockPosition());
             }
         }
+        this.channelSoulValue = 1;
     }
 
     /** 死亡或消失时放下猎物、收起传送门。 */

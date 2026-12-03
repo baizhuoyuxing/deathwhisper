@@ -33,6 +33,17 @@ public class SoulInvasionState extends SavedData {
     private int soulProgress = 0;
     private Phase phase = Phase.COLLECTING;
 
+    /** 已经播报过的摄魂节点档位（0=无，1=30%，2=60%，3=95%）。只增不减，读档不会重播。 */
+    private int milestone = 0;
+
+    /** 领域侧到达门的位置，每个存档第一次进入时随机选一次，之后固定。 */
+    private int arrivalX = 0;
+    private int arrivalZ = 0;
+    private boolean arrivalChosen = false;
+
+    /** 各节点档位对应的进度百分比。 */
+    private static final int[] MILESTONE_PERCENT = {0, 30, 60, 95};
+
     /** 每个游戏日被动增加的灵魂数。 */
     public static final int DAILY_ACCRUAL = 100;
 
@@ -46,6 +57,12 @@ public class SoulInvasionState extends SavedData {
     private boolean arenaBuilt = false;
 
     /**
+     * 城堡台基的 y。落成时记下，之后校验城堡是否还在原位时直接读，不用再
+     * 把整平区的 81 个区块全部加载一遍（那是入侵瞬间卡顿的主因之一）。
+     */
+    private int arenaBaseY = 0;
+
+    /**
      * 王座厅柱网精简版本：0=仍是原始 3×3 粗柱；{@code >=1} 表示已执行过
      * {@link HallPillarTrim} 的对应版本。调整柱网规则后递增版本即可对老存档重跑。
      */
@@ -56,6 +73,14 @@ public class SoulInvasionState extends SavedData {
      * {@link HallRenovation} 的对应版本（拆门垛、金道红毯、包金、暖光等）。
      */
     private int hallRenoVersion = 0;
+
+    /**
+     * 亡灵领域「开局清扫」是否已经做过。
+     *
+     * <p>规则是整个存档只做一次：第一次有玩家踏进亡灵领域时，把荒原上历代死亡
+     * 遗落、随手丢下的物品全部清空一次，之后不再清扫（玩家自己丢的东西要留得住）。
+     */
+    private boolean realmSwept = false;
 
     public static SoulInvasionState create() {
         return new SoulInvasionState();
@@ -68,9 +93,96 @@ public class SoulInvasionState extends SavedData {
         state.lastAccruedDay = tag.contains("last_accrued_day") ? tag.getLong("last_accrued_day") : -1L;
         state.bossSpawned = tag.getBoolean("boss_spawned");
         state.arenaBuilt = tag.getBoolean("arena_built");
+        state.arenaBaseY = tag.getInt("arena_base_y");
         state.hallTrimVersion = tag.getInt("hall_trim_version");
         state.hallRenoVersion = tag.getInt("hall_reno_version");
+        state.milestone = tag.getInt("milestone");
+        state.arrivalX = tag.getInt("arrival_x");
+        state.arrivalZ = tag.getInt("arrival_z");
+        state.arrivalChosen = tag.getBoolean("arrival_chosen");
+        state.realmSwept = tag.getBoolean("realm_swept");
+        // 老存档没有节点记录：按当前进度补算一次，避免读档瞬间把旧节点全部播一遍
+        state.milestone = Math.max(state.milestone, state.computeMilestone());
         return state;
+    }
+
+    /** 各节点档位对应的进度门槛（如 30% → 900）。 */
+    public static int milestoneProgress(int level) {
+        if (level <= 0 || level >= MILESTONE_PERCENT.length) {
+            return INVASION_THRESHOLD;
+        }
+        return INVASION_THRESHOLD * MILESTONE_PERCENT[level] / 100;
+    }
+
+    /** 当前进度已经够到的最新档位，不做记录变更。 */
+    private int computeMilestone() {
+        int reached = 0;
+        for (int i = 1; i < MILESTONE_PERCENT.length; i++) {
+            if (soulProgress >= milestoneProgress(i)) {
+                reached = i;
+            }
+        }
+        return reached;
+    }
+
+    /** 已经播报到的档位，供调试输出。 */
+    public int getMilestone() {
+        return milestone;
+    }
+
+    /** 是否已经选过领域侧到达门的位置。 */
+    public boolean hasArrivalPoint() {
+        return arrivalChosen;
+    }
+
+    /** 本存档是否已经做过亡灵领域的开局清扫。 */
+    public boolean hasRealmSwept() {
+        return realmSwept;
+    }
+
+    /** 标记开局清扫已完成（整个存档只会置一次）。 */
+    public void markRealmSwept() {
+        if (!realmSwept) {
+            realmSwept = true;
+            setDirty();
+        }
+    }
+
+    public int getArrivalX() {
+        return arrivalX;
+    }
+
+    public int getArrivalZ() {
+        return arrivalZ;
+    }
+
+    /** 记录领域侧到达门的位置；每个存档只在第一次建门时调用一次。 */
+    public void setArrivalPoint(int x, int z) {
+        arrivalX = x;
+        arrivalZ = z;
+        arrivalChosen = true;
+        setDirty();
+    }
+
+    /** 开发用：清掉到达点记录，下次建门重新随机一处。 */
+    public void clearArrivalPoint() {
+        arrivalChosen = false;
+        setDirty();
+    }
+
+    /**
+     * 检查进度是否跨过了新的节点档位。
+     *
+     * @return 新跨过的档位（1/2/3），没有新节点时返回 0
+     */
+    public int advanceMilestone() {
+        int reached = computeMilestone();
+        if (reached > milestone) {
+            milestone = reached;
+            setDirty();
+            return reached;
+        }
+        return 0;
     }
 
     public static final SavedData.Factory<SoulInvasionState> FACTORY =
@@ -112,6 +224,17 @@ public class SoulInvasionState extends SavedData {
         setDirty();
     }
 
+    /** 城堡台基 y（0=老存档没记录）。 */
+    public int getArenaBaseY() {
+        return arenaBaseY;
+    }
+
+    /** 落成时记下台基高度，之后校验城堡是否在原地就不用重新加载整平区。 */
+    public void setArenaBaseY(int y) {
+        this.arenaBaseY = y;
+        setDirty();
+    }
+
     /** 王座厅柱网精简版本（0=未精简）。 */
     public int getHallTrimVersion() {
         return hallTrimVersion;
@@ -137,6 +260,7 @@ public class SoulInvasionState extends SavedData {
     /** 开发用：把「已建好」标记清掉，下次触发生成入口时会重铺一遍。 */
     public void debugResetArena() {
         arenaBuilt = false;
+        arenaBaseY = 0;
         setDirty();
     }
 
@@ -234,6 +358,7 @@ public class SoulInvasionState extends SavedData {
         }
         soulProgress = INVASION_THRESHOLD;
         phase = Phase.INVASION;
+        milestone = MILESTONE_PERCENT.length - 1;
         setDirty();
     }
 
@@ -258,6 +383,8 @@ public class SoulInvasionState extends SavedData {
     public void debugReset() {
         soulProgress = 0;
         phase = Phase.COLLECTING;
+        milestone = 0;
+        arrivalChosen = false;
         setDirty();
     }
 
@@ -268,8 +395,14 @@ public class SoulInvasionState extends SavedData {
         tag.putLong("last_accrued_day", lastAccruedDay);
         tag.putBoolean("boss_spawned", bossSpawned);
         tag.putBoolean("arena_built", arenaBuilt);
+        tag.putInt("arena_base_y", arenaBaseY);
         tag.putInt("hall_trim_version", hallTrimVersion);
         tag.putInt("hall_reno_version", hallRenoVersion);
+        tag.putInt("milestone", milestone);
+        tag.putInt("arrival_x", arrivalX);
+        tag.putInt("arrival_z", arrivalZ);
+        tag.putBoolean("arrival_chosen", arrivalChosen);
+        tag.putBoolean("realm_swept", realmSwept);
         return tag;
     }
 }

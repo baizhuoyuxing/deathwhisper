@@ -174,7 +174,15 @@ public class KingSlayerSword extends SwordItem {
         tooltip.add(Component.translatable("item.deathwhisper.king_slayer_sword.ability_seal")
                 .withStyle(ChatFormatting.DARK_PURPLE));
         tooltip.add(Component.empty());
-        tooltip.add(Component.translatable("item.deathwhisper.king_slayer_sword.lore")
-                .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
+        addLore(tooltip, "item.deathwhisper.king_slayer_sword.lore");
+        addLore(tooltip, "item.deathwhisper.king_slayer_sword.lore2");
+    }
+
+    /** 剑铭：可多行，留空的键不占位。 */
+    private static void addLore(List<Component> tooltip, String key) {
+        Component line = Component.translatable(key).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC);
+        if (!line.getString().isBlank()) {
+            tooltip.add(line);
+        }
     }
 }

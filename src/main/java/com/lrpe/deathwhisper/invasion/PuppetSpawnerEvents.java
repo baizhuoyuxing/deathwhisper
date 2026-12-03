@@ -50,6 +50,21 @@ public class PuppetSpawnerEvents {
     /** 每波放出的翼龙数量。 */
     private static final int PTEROSAURS_PER_WAVE = 2;
 
+    /**
+     * 单个玩家周围的同类上限：到了就不再增援。
+     *
+     * <p>原来每分钟无条件刷 3 傀儡 + 2 翼龙，挂机一小时就是 300 只，全部挤在玩家周边
+     * 64~96 格里，主线程光跑 AI 和碰撞就掉帧 —— 这才是「摄魂条攒满那段时间越玩越卡」
+     * 的主因。上限之内仍然照常增援，只是不让数量无限堆。
+     */
+    private static final int MAX_PUPPETS_AROUND = 12;
+
+    /** 单个玩家周围的翼龙上限（翼龙是空中单位，渲染与寻路更贵，压得更低）。 */
+    private static final int MAX_PTEROSAURS_AROUND = 6;
+
+    /** 统计「玩家周围」的范围半径。 */
+    private static final double CROWD_RADIUS = 96.0D;
+
     private static int tickCounter = 0;
 
     @SubscribeEvent
@@ -69,11 +84,21 @@ public class PuppetSpawnerEvents {
         if (!SoulInvasionState.get(level).isCollecting()) {
             return;
         }
-        // 每一波都是「3 只傀儡 + 2 只翼龙」
+        // 每一波都是「3 只傀儡 + 2 只翼龙」；已经堆满上限的玩家跳过，避免人海拖慢主线程
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            spawnAroundPlayer(level, player);
-            spawnPterosaurs(level, player);
+            if (countAround(level, player, UndeadPuppet.class) < MAX_PUPPETS_AROUND) {
+                spawnAroundPlayer(level, player);
+            }
+            if (countAround(level, player, SkeletalPterosaur.class) < MAX_PTEROSAURS_AROUND) {
+                spawnPterosaurs(level, player);
+            }
         }
+    }
+
+    /** 玩家周围 {@link #CROWD_RADIUS} 格内的某种生物数量。 */
+    private static <T extends net.minecraft.world.entity.Entity> int countAround(
+            ServerLevel level, ServerPlayer player, Class<T> type) {
+        return level.getEntitiesOfClass(type, player.getBoundingBox().inflate(CROWD_RADIUS)).size();
     }
 
     /** 围绕指定玩家生成 3 个傀儡；找不到有效落点的位置直接跳过。 */

@@ -4,6 +4,7 @@ import com.lrpe.deathwhisper.gear.KingSlayerSword;
 import com.lrpe.deathwhisper.invasion.EndingSequence;
 import com.lrpe.deathwhisper.invasion.SoulInvasionState;
 import com.lrpe.deathwhisper.invasion.UndeadPuppet;
+import com.lrpe.deathwhisper.proto.ProtoEntities;
 import com.lrpe.deathwhisper.proto.ProtoItems;
 import com.lrpe.deathwhisper.proto.ProtoSounds;
 import com.lrpe.deathwhisper.realm.RealmBlocks;
@@ -11,6 +12,7 @@ import com.lrpe.deathwhisper.realm.SoulPhylacteryBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.server.level.ServerLevel;
@@ -19,8 +21,10 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -64,9 +68,14 @@ public class Necromancer extends Monster {
         }
     }
 
-    /** Boss 血条：紫色进度条，只有附近玩家能看到。 */
+    /**
+     * Boss 血条：紫色进度条，只有附近玩家能看到。
+     *
+     * <p>血条名字单独走 {@code deathwhisper.boss.name}（显示「塞拉恩…」），
+     * 与实体的真名分开——玩家击倒他、听到“我只是看守大门的守卫罢了”时才揭穿身份。
+     */
     private final ServerBossEvent bossEvent = new ServerBossEvent(
-            Component.translatable("entity.deathwhisper.necromancer"),
+            Component.translatable("deathwhisper.boss.name"),
             BossEvent.BossBarColor.PURPLE,
             BossEvent.BossBarOverlay.PROGRESS);
 
@@ -144,8 +153,10 @@ public class Necromancer extends Monster {
 
     /** 借魂重塑时长（tick）：6 秒。 */
     private static final int REVIVE_TICKS = 120;
-    /** 复活后的血量比例：直接进入三阶段。 */
-    private static final float REVIVE_HEALTH_FRACTION = 0.45F;
+    /** 六秒内没能毁掉魂匣：满血复活。 */
+    private static final float REVIVE_FULL_HEALTH = 1.0F;
+    /** 六秒内毁掉魂匣：半血复活，代价是匣里的魂全散出来。 */
+    private static final float REVIVE_HALF_HEALTH = 0.5F;
     /** 魂匣搜索半径（格），覆盖整个王座厅。 */
     private static final double VESSEL_RADIUS = 48.0;
 
@@ -308,7 +319,8 @@ public class Necromancer extends Monster {
                     this.vesselPos = vessel;
                 }
                 if (vessel != null) {
-                    this.beginRevival(vessel);
+                    ServerPlayer killer = source.getEntity() instanceof ServerPlayer sp ? sp : null;
+                    this.beginRevival(vessel, killer);
                     return true;
                 }
             }
@@ -328,8 +340,8 @@ public class Necromancer extends Monster {
 
     // ---- 魂匣借魂：倒下掉剑 → 读条 → 复活；魂匣被毁则真正死亡 ----
 
-    /** 进入借魂重塑：锁 1 血、停移动、掉一次诛王剑并全服提示。 */
-    private void beginRevival(BlockPos vessel) {
+    /** 进入借魂重塑：锁 1 血、停移动、把诛王剑塞进击杀者背包并全服提示。 */
+    private void beginRevival(BlockPos vessel, @Nullable ServerPlayer killer) {
         this.reviving = true;
         this.reviveTicks = REVIVE_TICKS;
         this.vesselPos = vessel;
@@ -339,10 +351,19 @@ public class Necromancer extends Monster {
         this.setDeltaMovement(Vec3.ZERO);
         this.beginCast(REVIVE_TICKS);
 
-        // 第一次被借魂拉起来时，诛王剑掉落在战场上，玩家可捡起它去斩魂匣/补刀
+        // 第一次被借魂拉起来时，诛王剑从他体内被抽出，直接落进击杀者的背包
+        // （玩家当时才发现：原来剑一直藏在“塞拉恩”身上）
         if (!this.swordDropped) {
             this.swordDropped = true;
-            this.spawnAtLocation(new ItemStack(ProtoItems.KING_SLAYER_SWORD.get()));
+            ItemStack sword = new ItemStack(ProtoItems.KING_SLAYER_SWORD.get());
+            ServerPlayer receiver = killer != null ? killer : this.nearestPlayer(48.0);
+            boolean handed = receiver != null && receiver.getInventory().add(sword);
+            if (!handed) {
+                // 附近没人或背包满：退化成原地掉落，不吞物品
+                this.spawnAtLocation(sword, 1.0F);
+            }
+            this.broadcastBossMessage(Component.translatable("deathwhisper.boss.firstfall")
+                    .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
         }
 
         this.broadcastBossMessage(Component.translatable("deathwhisper.necromancer.revive"));
@@ -356,13 +377,18 @@ public class Necromancer extends Monster {
         }
     }
 
-    /** 重塑读条推进：魂火从魂匣方向流向法师；期间魂匣被毁则立刻真死。 */
+    /** 重塑读条推进：魂火从魂匣方向流向法师；期间魂匣被毁则半血归来、放魂出匣。 */
     private void tickRevival() {
         this.reviveTicks--;
 
         if (this.vesselPos == null
                 || !this.level().getBlockState(this.vesselPos).is(RealmBlocks.SOUL_PHYLACTERY.get())) {
-            this.finishSealedDeath();
+            // 六秒内砸掉了匣：他只借回一半的力气，匣里的魂却全涌出来了
+            BlockPos burstAt = this.vesselPos;
+            this.vesselPos = null;
+            this.reviveTicks = 0;
+            this.burstSouls(burstAt);
+            this.finishRevival(REVIVE_HALF_HEALTH, false);
             return;
         }
 
@@ -381,20 +407,28 @@ public class Necromancer extends Monster {
         }
 
         if (this.reviveTicks <= 0) {
-            this.finishRevival();
+            // 六秒过去还没人砸匣：完完整整地站起来
+            this.finishRevival(REVIVE_FULL_HEALTH, true);
         }
     }
 
-    /** 读条完成：以 45% 血回到三阶段，放冲击波并召两只黑铠。 */
-    private void finishRevival() {
+    /**
+     * 读条结束：按给定血量比例复活。
+     *
+     * @param summonLegion 是否走常规的「冲击波 + 召两只黑铠」；
+     *                     魂匣被砸碎那次已经放了整支军团出来，不再叠加。
+     */
+    private void finishRevival(float healthFraction, boolean summonLegion) {
         this.reviving = false;
-        this.setHealth(this.getMaxHealth() * REVIVE_HEALTH_FRACTION);
+        this.setHealth(this.getMaxHealth() * healthFraction);
         this.stage = Stage.THREE;
         this.stageTransitionTicks = STAGE_TRANSITION_TICKS;
         this.onStageChange();
 
         NecromancerSpells.shockwave(this);
-        NecromancerSpells.summon(this);
+        if (summonLegion) {
+            NecromancerSpells.summon(this);
+        }
 
         this.broadcastBossMessage(Component.translatable("deathwhisper.necromancer.revived"));
         if (this.level() instanceof ServerLevel level) {
@@ -404,18 +438,50 @@ public class Necromancer extends Monster {
         }
     }
 
-    /** 魂匣在重塑期间被毁：借魂中断，真正阵亡（走正常死亡与结局）。 */
-    private void finishSealedDeath() {
-        this.reviving = false;
-        this.reviveTicks = 0;
-        this.broadcastBossMessage(Component.translatable("deathwhisper.necromancer.sealed"));
-        if (this.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.SOUL,
-                    this.getX(), this.getY() + 1.2, this.getZ(),
-                    50, 1.0, 1.2, 1.0, 0.06);
+    /**
+     * 魂匣被砸碎的瞬间：匣里的魂四散而出，在匣的原位置周围立起一支军团。
+     *
+     * <p>这一批与 Boss 自己召唤的兵一样打 {@link #MINION_TAG}，主人倒下时一起消散。
+     */
+    private void burstSouls(@Nullable BlockPos vessel) {
+        if (!(this.level() instanceof ServerLevel level) || vessel == null) {
+            return;
         }
-        this.setHealth(0.0F);
-        this.die(this.damageSources().magic());
+        Vec3 center = Vec3.atCenterOf(vessel);
+        level.sendParticles(ParticleTypes.SOUL, center.x, center.y + 0.8, center.z,
+                140, 3.2, 2.4, 3.2, 0.07);
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, center.x, center.y + 0.5, center.z,
+                80, 2.6, 1.8, 2.6, 0.05);
+        level.playSound(null, center.x, center.y, center.z,
+                ProtoSounds.NECRO_SUMMON.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.5F, 0.55F);
+
+        // 5 傀儡 → 4 翼龙 → 1 黑铠，按 10 个方位均匀铺开
+        spawnAround(level, center, 0, 5, 0.4, ProtoEntities.UNDEAD_PUPPET.get());
+        spawnAround(level, center, 2.0, 4, 2.2, ProtoEntities.SKELETAL_PTEROSAUR.get());
+        spawnAround(level, center, 0.4, 1, 4.6, ProtoEntities.BLACKGUARD_TITAN.get());
+    }
+
+    /** 在中心点周围环形生成若干亡灵，逐个打上主人标记。 */
+    private void spawnAround(ServerLevel level, Vec3 center, double yOffset,
+                             int count, double baseAngle, EntityType<?> type) {
+        for (int i = 0; i < count; i++) {
+            Entity mob = type.create(level);
+            if (mob == null) {
+                continue;
+            }
+            double angle = baseAngle + (Math.PI * 2.0 / 10.0) * i
+                    + this.getRandom().nextDouble() * 0.25;
+            double radius = 3.0 + this.getRandom().nextDouble() * 2.5;
+            mob.moveTo(center.x + Math.cos(angle) * radius,
+                    center.y + yOffset,
+                    center.z + Math.sin(angle) * radius,
+                    (float) (this.getRandom().nextDouble() * 360.0), 0.0F);
+            if (mob instanceof Mob minion) {
+                minion.setPersistenceRequired();
+                minion.addTag(MINION_TAG);
+            }
+            level.addFreshEntity(mob);
+        }
     }
 
     /** 给 Boss 附近的玩家发一条聊天提示。 */
@@ -428,6 +494,24 @@ public class Necromancer extends Monster {
                 player.sendSystemMessage(message);
             }
         }
+    }
+
+    /** 击杀者缺失（摔死、环境伤害、傀儡补刀）时，找一个最近的玩家接收诛王剑。 */
+    @Nullable
+    private ServerPlayer nearestPlayer(double radius) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return null;
+        }
+        ServerPlayer best = null;
+        double bestSqr = radius * radius;
+        for (ServerPlayer player : level.players()) {
+            double d = player.distanceToSqr(this);
+            if (d <= bestSqr) {
+                best = player;
+                bestSqr = d;
+            }
+        }
+        return best;
     }
 
     /**

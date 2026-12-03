@@ -1,13 +1,17 @@
 package com.lrpe.deathwhisper.invasion;
 
+import com.lrpe.deathwhisper.Deathwhisper;
 import com.lrpe.deathwhisper.proto.ProtoEntities;
 import com.lrpe.deathwhisper.proto.ProtoSounds;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -19,6 +23,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+
+import java.util.List;
 
 /**
  * 系统 B「灵魂入侵」的亡灵傀儡：敌对人形实体，会主动猎杀附近任意生物（含原版动物、怪物）。
@@ -39,8 +45,27 @@ public class UndeadPuppet extends Zombie {
     /** 衍生传送门生成在傀儡正前方的距离（格）。 */
     private static final double PORTAL_DISTANCE = 2.0;
 
+    /** 察觉大型生物时的集结半径（格）：这个范围内的傀儡都会被喊来一起打。 */
+    private static final double RALLY_RANGE = 64.0;
+
+    /** 集结检查的节流间隔（tick）。 */
+    private static final int RALLY_CHECK_INTERVAL = 10;
+
+    /** 集结期间临时提升的索敌上限（格），保证从 64 格外被喊来的傀儡不会半路放弃目标。 */
+    private static final double RALLY_FOLLOW_BONUS = 64.0;
+
+    /** 集结索敌加成所用的修饰符 id，方便成对增删。 */
+    private static final ResourceLocation RALLY_FOLLOW_ID =
+            ResourceLocation.fromNamespaceAndPath(Deathwhisper.MODID, "puppet_rally_follow");
+
     /** 引导剩余 tick：0 表示正常状态，>0 表示正在引导。 */
     private int channelTicks = 0;
+
+    /** 本次引导结束后要推进的灵魂点数：普通猎物 1，大型猎物 10。 */
+    private int channelSoulValue = SoulValues.NORMAL;
+
+    /** 下一次集结检查的冷却 tick。 */
+    private int rallyCheckCooldown = 0;
 
     /** 当前傀儡制造并持有的衍生传送门；正常状态下为 {@code null}。 */
     private SoulPortalEntity ownedPortal;
@@ -55,8 +80,8 @@ public class UndeadPuppet extends Zombie {
                 .add(Attributes.MAX_HEALTH, 30.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.4)
                 .add(Attributes.ATTACK_DAMAGE, 4.0)
-                // 索敌半径 5 格：只打近身目标（翼龙送到脚边的猎物仍由 setTarget 强锁）
-                .add(Attributes.FOLLOW_RANGE, 5.0)
+                // 索敌半径 10 格：只打近身目标（翼龙送到脚边的猎物仍由 setTarget 强锁）
+                .add(Attributes.FOLLOW_RANGE, 10.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.2)
                 .add(Attributes.SPAWN_REINFORCEMENTS_CHANCE, 0.0);
     }
@@ -129,11 +154,14 @@ public class UndeadPuppet extends Zombie {
     /**
      * 击杀后开始引导：在正前方召唤衍生传送门，原地站立 10 秒。
      * 由取魂事件在服务端调用；若已在引导则忽略。
+     *
+     * @param soulValue 本次引导结束后推进的灵魂点数（普通 1，大型 10）
      */
-    public void beginChanneling() {
+    public void beginChanneling(int soulValue) {
         if (this.channelTicks > 0 || !(this.level() instanceof ServerLevel level)) {
             return;
         }
+        this.channelSoulValue = Math.max(1, soulValue);
 
         // 正前方单位向量：yaw=0 时面向 +Z
         float yaw = this.getYRot();
@@ -154,18 +182,77 @@ public class UndeadPuppet extends Zombie {
         this.channelTicks = CHANNEL_DURATION;
         this.getNavigation().stop();
         this.setTarget(null);
+        // 引导期间不参与集结，索敌加成也收回
+        this.setRallyReach(false);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.channelTicks > 0 && this.level() instanceof ServerLevel) {
+        if (this.level().isClientSide()) {
+            return;
+        }
+        if (this.channelTicks > 0) {
             // 引导期间保持静止，保险地停止导航
             this.getNavigation().stop();
             this.channelTicks--;
             if (this.channelTicks <= 0) {
                 completeChanneling();
             }
+            return;
+        }
+        this.tickRally();
+    }
+
+    /**
+     * 集结：当前目标是大型生物时，把 {@link #RALLY_RANGE} 内的傀儡全部喊过来一起打。
+     *
+     * <p>被喊来的傀儡如果本来没目标，就直接锁定这只大型生物；同时给所有参战傀儡
+     * 临时加上 {@link #RALLY_FOLLOW_BONUS} 的索敌上限，否则 FOLLOW_RANGE 只有 10 格的
+     * 傀儡走到半路就会被原版目标 Goal 判定超距而放弃。
+     */
+    private void tickRally() {
+        LivingEntity target = this.getTarget();
+        boolean rallying = target != null && target.isAlive()
+                && SoulValues.isLarge(target)
+                && !LegionAlliance.isLegionAlly(this, target);
+        this.setRallyReach(rallying);
+
+        if (!rallying) {
+            return;
+        }
+        if (this.rallyCheckCooldown > 0) {
+            this.rallyCheckCooldown--;
+            return;
+        }
+        this.rallyCheckCooldown = RALLY_CHECK_INTERVAL;
+
+        List<UndeadPuppet> allies = this.level().getEntitiesOfClass(
+                UndeadPuppet.class,
+                this.getBoundingBox().inflate(RALLY_RANGE),
+                p -> p != this && p.isAlive() && p.channelTicks == 0);
+        for (UndeadPuppet ally : allies) {
+            LivingEntity current = ally.getTarget();
+            if (current == null || !current.isAlive() || current == target) {
+                ally.setTarget(target);
+            }
+        }
+    }
+
+    /** 收放集结用的临时索敌加成。 */
+    private void setRallyReach(boolean enabled) {
+        AttributeInstance follow = this.getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow == null) {
+            return;
+        }
+        if (enabled) {
+            if (!follow.hasModifier(RALLY_FOLLOW_ID)) {
+                follow.addTransientModifier(new AttributeModifier(
+                        RALLY_FOLLOW_ID, RALLY_FOLLOW_BONUS,
+                        AttributeModifier.Operation.ADD_VALUE));
+            }
+        } else if (follow.hasModifier(RALLY_FOLLOW_ID)) {
+            follow.removeModifier(RALLY_FOLLOW_ID);
         }
     }
 
@@ -181,10 +268,11 @@ public class UndeadPuppet extends Zombie {
 
         if (this.level() instanceof ServerLevel level) {
             SoulInvasionState state = SoulInvasionState.get(level);
-            if (state.isCollecting() && state.addSoul(1)) {
+            if (state.isCollecting() && state.addSoul(this.channelSoulValue)) {
                 InvasionManager.trigger(level, this.blockPosition());
             }
         }
+        this.channelSoulValue = SoulValues.NORMAL;
     }
 
     /** 引导期间冻结全部 AI（goal/target selector、移动、攻击均不执行）。 */

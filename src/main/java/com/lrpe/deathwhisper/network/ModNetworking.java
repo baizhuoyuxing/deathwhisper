@@ -41,7 +41,14 @@ public class ModNetworking {
         event.registrar("1")
                 .playToServer(DoubleJumpPayload.TYPE, DoubleJumpPayload.STREAM_CODEC, ModNetworking::handleDoubleJump)
                 .playToClient(SoulProgressPayload.TYPE, SoulProgressPayload.STREAM_CODEC, ModNetworking::handleSoulProgress)
-                .playToClient(BossBannerPayload.TYPE, BossBannerPayload.STREAM_CODEC, ModNetworking::handleBossBanner);
+                .playToClient(BossBannerPayload.TYPE, BossBannerPayload.STREAM_CODEC, ModNetworking::handleBossBanner)
+                .playToClient(OpenStoryBookPayload.TYPE, OpenStoryBookPayload.STREAM_CODEC,
+                        ModNetworking::handleOpenStoryBook);
+    }
+
+    /** 右键《亡语残卷》：只在客户端执行，摊开不分页的整篇长卷。 */
+    private static void handleOpenStoryBook(OpenStoryBookPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> com.lrpe.deathwhisper.client.StoryBookScreen.open());
     }
 
     /** 首领登场横幅：只在客户端执行，转交给 client-only 的 {@code BossBannerHud}。 */

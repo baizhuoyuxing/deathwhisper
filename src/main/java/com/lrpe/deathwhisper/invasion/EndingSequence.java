@@ -42,14 +42,13 @@ public final class EndingSequence {
     /** 最后一句台词播完后，再等多久开始推门（60 tick = 3 秒）。 */
     private static final int COLLAPSE_AFTER_LAST_LINE = 60;
 
-    /** 首领台词的语言键，按顺序逐句播报（真死亡收束，共 6 句）。 */
+    /** 首领台词的语言键，按顺序逐句播报（守门人真死亡收束，共 5 句）。 */
     private static final List<String> LINES = List.of(
             "deathwhisper.ending.line1",
             "deathwhisper.ending.line2",
             "deathwhisper.ending.line3",
             "deathwhisper.ending.line4",
-            "deathwhisper.ending.line5",
-            "deathwhisper.ending.line6");
+            "deathwhisper.ending.line5");
 
     /** 荒原整片区域的检索框（世界边界 1000×1000，这里留足余量）。 */
     private static final AABB REALM_AREA = new AABB(-1000.0, -256.0, -1000.0, 1000.0, 512.0, 1000.0);
@@ -122,7 +121,7 @@ public final class EndingSequence {
         if (realm == null) {
             return;
         }
-        double gateY = RealmPortalEntity.surfaceY(realm, 0, ArenaBuilder.COLLAPSE_Z);
+        double gateY = ArenaBuilder.hallFloorY(realm);
         List<RealmPortalEntity> gates = realm.getEntitiesOfClass(RealmPortalEntity.class, REALM_AREA,
                 portal -> portal.getGateType() == RealmPortalEntity.GATE_REALM);
 
@@ -253,4 +252,5 @@ public final class EndingSequence {
                 DimensionTransition.PLAY_PORTAL_SOUND));
     }
 }
+
 

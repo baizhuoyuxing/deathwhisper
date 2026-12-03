@@ -34,8 +34,11 @@ import java.util.List;
  * 魂匣：亡灵法师寄存命魂的容器。
  *
  * <p>魂匣存在时，法师受到致命伤不会真正死亡，而是倒下后借魂重塑（见
- * {@link com.lrpe.deathwhisper.undead.Necromancer}）。玩家可以用镐挖掉它，
- * 也可以手持 {@link KingSlayerSword} 右键直接斩碎——后者是剧情上的「封印」手段。
+ * {@link com.lrpe.deathwhisper.undead.Necromancer}）。
+ *
+ * <p><b>除诛王剑以外无法破坏</b>：方块硬度为 -1，镐挖、爆炸、活塞、凋零都不生效；
+ * 唯一手段是手持 {@link KingSlayerSword} 右键斩碎，这也让「六息窗口」变成
+ * 「杀掉他、拿到剑、再回头砸匣」的一条完整动作。
  */
 public class SoulPhylacteryBlock extends BaseEntityBlock {
 
@@ -90,15 +93,8 @@ public class SoulPhylacteryBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    /** 被玩家挖掉时同样爆散魂火，给「断了他的后路」一个明确反馈。 */
-    @Override
-    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
-                              @Nullable BlockEntity blockEntity, ItemStack tool) {
-        super.playerDestroy(level, player, pos, state, blockEntity, tool);
-        if (!level.isClientSide) {
-            shatter((ServerLevel) level, pos);
-        }
-    }
+    // 方块硬度为 -1，挖矿流程走不到破坏分支；
+    // 唯一的破坏入口是上面的 useWithoutItem（持诛王剑右键），不另设 playerDestroy。
 
     /**
      * 在 Boss 附近确保存在一个魂匣：已有时直接返回其位置；否则在 Boss 身后或侧旁
@@ -193,7 +189,12 @@ public class SoulPhylacteryBlock extends BaseEntityBlock {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context,
                                 List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("block.deathwhisper.soul_phylactery.desc")
-                .withStyle(ChatFormatting.DARK_PURPLE));
+        Component desc = Component.translatable("block.deathwhisper.soul_phylactery.desc")
+                .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC);
+        if (!desc.getString().isBlank()) {
+            tooltip.add(desc);
+        }
+        tooltip.add(Component.translatable("block.deathwhisper.soul_phylactery.hint")
+                .withStyle(ChatFormatting.GRAY));
     }
 }

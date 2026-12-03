@@ -6,7 +6,9 @@ import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -15,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -117,10 +120,50 @@ public class RealmBorderEvents {
 
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        LOGGER.info("[RealmBorder] dim change {} -> {} ({}), realmKey={}",
+                event.getFrom().location(), event.getTo().location(),
+                event.getEntity().getName().getString(), RealmDimensions.UNDEAD_REALM.location());
         // 离开亡灵领域：清除标记，下次进入时重新补发。
         if (event.getFrom() == RealmDimensions.UNDEAD_REALM) {
             syncedPlayers.remove(event.getEntity().getUUID());
         }
+        // 进入亡灵领域：整个存档只在「第一次有人踏进来」时清扫一次掉落物。
+        // 之后不再清——玩家自己丢下的东西必须留得住。
+        if (event.getTo() == RealmDimensions.UNDEAD_REALM && event.getEntity() instanceof ServerPlayer player) {
+            MinecraftServer server = player.getServer();
+            ServerLevel realm = server == null ? null : server.getLevel(RealmDimensions.UNDEAD_REALM);
+            if (server != null && realm != null) {
+                SoulInvasionState state = SoulInvasionState.get(server.overworld());
+                if (!state.hasRealmSwept()) {
+                    int removed = clearDroppedItems(realm);
+                    state.markRealmSwept();
+                    player.displayClientMessage(
+                            net.minecraft.network.chat.Component
+                                    .translatable("deathwhisper.realm.items_swept", removed)
+                                    .withStyle(net.minecraft.ChatFormatting.DARK_PURPLE), true);
+                }
+            }
+        }
+    }
+
+    /**
+     * 清掉亡灵领域里所有掉落的物品实体（历代死亡遗物、玩家丢下的东西）。
+     *
+     * <p>只在整份存档「第一次」有玩家进入亡灵领域时调用一次，由
+     * {@link SoulInvasionState#hasRealmSwept()} 记账，避免老存档第一次打开时遍地遗物。
+     *
+     * @return 清除数量
+     */
+    public static int clearDroppedItems(ServerLevel realm) {
+        int removed = 0;
+        for (net.minecraft.world.entity.Entity entity : realm.getAllEntities()) {
+            if (entity instanceof ItemEntity item) {
+                item.discard();
+                removed++;
+            }
+        }
+        LOGGER.info("[RealmBorder] 清扫掉落物 {} 件", removed);
+        return removed;
     }
 
     @SubscribeEvent

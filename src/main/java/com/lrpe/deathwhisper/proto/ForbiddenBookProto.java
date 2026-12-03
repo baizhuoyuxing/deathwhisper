@@ -1,11 +1,11 @@
 package com.lrpe.deathwhisper.proto;
 
 import com.lrpe.deathwhisper.invasion.PlayerRealmGate;
+import com.lrpe.deathwhisper.network.OpenStoryBookPayload;
 import com.lrpe.deathwhisper.story.StoryState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundOpenBookPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
@@ -18,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +28,7 @@ import java.util.stream.IntStream;
 
 /**
  * 自定义物品（非原版 WRITTEN_BOOK）携带 {@link WrittenBookContent}，
- * 右键时由服务端手动发送 {@link ClientboundOpenBookPacket} 打开翻页界面。
+ * 右键时由服务端推 {@link OpenStoryBookPayload}，客户端摊开一整篇不分页的长卷。
  *
  * <p>内页全部走 {@link Component#translatable} 的 key，随客户端语言切换；
  * 书名与作者在 {@link WrittenBookContent} 里是纯字符串、不吃 lang，故写成中英双语。
@@ -37,7 +38,7 @@ import java.util.stream.IntStream;
 public class ForbiddenBookProto extends Item {
 
     /** 正文总页数（page1 为无标题扉页，第 2 页起带章节标题）。 */
-    private static final int PAGE_COUNT = 18;
+    private static final int PAGE_COUNT = 16;
     private static final Set<Integer> TITLED_PAGES =
             IntStream.rangeClosed(2, PAGE_COUNT).boxed().collect(Collectors.toUnmodifiableSet());
 
@@ -59,7 +60,8 @@ public class ForbiddenBookProto extends Item {
             if (player.isShiftKeyDown() && PlayerRealmGate.handle(serverLevel, serverPlayer)) {
                 return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
             }
-            serverPlayer.connection.send(new ClientboundOpenBookPacket(hand));
+            // 不走原版翻页书，改为推一条「开书」包：客户端摊开整篇长卷，不分页
+            PacketDistributor.sendToPlayer(serverPlayer, new OpenStoryBookPayload());
 
             // 首次右键打开书：开启全局模组流程（仅首次返回 true）
             if (StoryState.get(serverLevel).start()) {

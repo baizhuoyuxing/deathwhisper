@@ -86,9 +86,10 @@ public final class PlayerRealmGate {
         int landShift = (int) Math.floor(0.5 + RealmPortalEntity.LANDING_OFFSET);
         double backY = RealmPortalEntity.surfaceY(overworld, gx, gz + landShift);
 
-        // 领域侧门固定在王座厅以北的前广场（与入侵门同一落点），不贴在厅门口
-        int ax = ArenaBuilder.ARRIVAL_GATE_X;
-        int az = ArenaBuilder.ARRIVAL_GATE_Z;
+        // 领域侧门沿用本存档已经选定的到达点（入侵门建门时随机挑的那处），没有就回退北广场
+        SoulInvasionState state = SoulInvasionState.get(overworld);
+        int ax = state.hasArrivalPoint() ? state.getArrivalX() : ArenaBuilder.ARRIVAL_GATE_X;
+        int az = state.hasArrivalPoint() ? state.getArrivalZ() : ArenaBuilder.ARRIVAL_GATE_Z;
         double arrivalLandZ = az + 0.5 + RealmPortalEntity.LANDING_OFFSET;
         double realmGateY = RealmPortalEntity.surfaceY(realm, ax, az);
         double realmLandY = RealmPortalEntity.surfaceY(realm, ax, az + landShift);

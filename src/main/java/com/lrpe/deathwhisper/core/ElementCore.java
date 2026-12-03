@@ -44,12 +44,16 @@ public class ElementCore extends Item {
         return elementType;
     }
 
-    /** 每个核心承载一段元素法师的遗事，分三行显示为灰色斜体。 */
+    /** 每个核心承载一段元素法师的残魂之语，灰色斜体；留空的键不再占位。 */
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         String base = "item.deathwhisper." + elementType.id() + "_core.story.";
         for (int i = 1; i <= 3; i++) {
-            tooltip.add(Component.translatable(base + i).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
+            Component line = Component.translatable(base + i)
+                    .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC);
+            if (!line.getString().isBlank()) {
+                tooltip.add(line);
+            }
         }
     }
 }

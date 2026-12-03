@@ -2,12 +2,16 @@ package com.lrpe.deathwhisper.invasion;
 
 import com.lrpe.deathwhisper.Deathwhisper;
 import com.lrpe.deathwhisper.network.BossBannerPayload;
+import com.lrpe.deathwhisper.network.OpenStoryBookPayload;
 import com.lrpe.deathwhisper.realm.RealmDimensions;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -42,10 +46,18 @@ public class DevCommandEvents {
 
                     SoulInvasionState state = SoulInvasionState.get(overworld);
                     state.forceInvasion();
-                    InvasionManager.buildMainPortal(overworld, player.blockPosition());
+                    // 调试：先清掉旧门和已选落点，让本次建门重新随机
+                    int purged = InvasionManager.purgePortals(context.getSource().getServer());
+                    state.clearArrivalPoint();
+                    // 与自然触发走同一条播报路径，便于联调时看到「入侵之门」台词
+                    BlockPos gate = InvasionManager.buildMainPortal(overworld, player.blockPosition());
+                    InvasionAnnouncer.broadcastGate(overworld.getServer(), gate);
 
+                    final int shownPurged = purged;
+                    final String spot = "(" + gate.getX() + ", " + gate.getZ() + ")";
                     context.getSource().sendSuccess(
-                            () -> Component.literal("入侵传送门已建立，主世界门在你东侧 2 格"),
+                            () -> Component.literal("入侵传送门已建立（清掉旧门 " + shownPurged
+                                    + " 座），主世界门随机落在 " + spot),
                             true);
                     return Command.SINGLE_SUCCESS;
                 }));
@@ -85,6 +97,17 @@ public class DevCommandEvents {
 
         root.then(Commands.literal("soul")
                 .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    SoulInvasionState state = SoulInvasionState.get(
+                            context.getSource().getServer().overworld());
+                    final int progress = state.getProgress();
+                    final String phase = state.getPhase().name();
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("摄魂进度 " + progress + " / "
+                                    + SoulInvasionState.INVASION_THRESHOLD + "，阶段 " + phase),
+                            false);
+                    return Command.SINGLE_SUCCESS;
+                })
                 .then(Commands.argument("amount",
                                 IntegerArgumentType.integer(0, SoulInvasionState.INVASION_THRESHOLD - 1))
                         .executes(context -> {
@@ -157,7 +180,145 @@ public class DevCommandEvents {
                     return Command.SINGLE_SUCCESS;
                 }));
 
+        // 调试：直接把《亡语残卷》整篇长卷摊开（等价于手持书右键），用于校对排版
+        root.then(Commands.literal("book")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    PacketDistributor.sendToPlayer(player, new OpenStoryBookPayload());
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("已摊开《亡语残卷》（仅自己可见）"), false);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
+        // 调试：扫一整根建筑柱，按「实心段 / 空气段」打出每段的起止 Y 与方块 id，
+        // 用来核对城堡内部真实的地板高度（nbt 里量出来的 local Y 和实机不一定一致）
+        root.then(Commands.literal("probe")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.argument("x", IntegerArgumentType.integer())
+                        .then(Commands.argument("z", IntegerArgumentType.integer())
+                                .executes(context -> {
+                                    int x = IntegerArgumentType.getInteger(context, "x");
+                                    int z = IntegerArgumentType.getInteger(context, "z");
+                                    ServerLevel realm = context.getSource().getServer()
+                                            .getLevel(RealmDimensions.UNDEAD_REALM);
+                                    if (realm == null) {
+                                        context.getSource().sendFailure(Component.literal("亡灵领域未加载"));
+                                        return 0;
+                                    }
+                                    int y0 = 60;
+                                    int y1 = 126;
+                                    boolean solid = !realm.getBlockState(new net.minecraft.core.BlockPos(x, y0, z)).isAir();
+                                    int runStart = y0;
+                                    StringBuilder sb = new StringBuilder();
+                                    for (int y = y0 + 1; y <= y1; y++) {
+                                        boolean now = !realm.getBlockState(new net.minecraft.core.BlockPos(x, y, z)).isAir();
+                                        if (now != solid || y == y1) {
+                                            var state = realm.getBlockState(new net.minecraft.core.BlockPos(
+                                                    x, solid ? y - 1 : runStart, z));
+                                            sb.append(solid ? "实" : "空").append(' ')
+                                                    .append(runStart).append('-').append(y - 1)
+                                                    .append(solid ? " " + state.getBlock().builtInRegistryHolder()
+                                                            .key().location() : "")
+                                                    .append(" | ");
+                                            if (now != solid) {
+                                                runStart = y;
+                                                solid = now;
+                                            }
+                                        }
+                                    }
+                                    String line = "列 x=" + x + " z=" + z + " : " + sb;
+                                    com.mojang.logging.LogUtils.getLogger().info(line);
+                                    context.getSource().sendSuccess(() -> Component.literal(line), false);
+                                    return Command.SINGLE_SUCCESS;
+                                }))));
+
+        // 调试：把外部大型城堡的分块压在玩家脚下，用来目测替换王座厅后的效果
+        root.then(Commands.literal("castle")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> CastlePreview.placeAt(context.getSource(), "castle_mm"))
+                .then(Commands.argument("piece", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(CastlePreview.PIECES, builder))
+                        .executes(context -> CastlePreview.placeAt(
+                                context.getSource(), StringArgumentType.getString(context, "piece")))));
+
+        // 调试：清光所有亡灵增援（傀儡/翼龙/射手/黑铠），不碰首领。
+        // 老存档里挂机刷出来的几百只亡灵可以靠它一次性清掉，卡顿立刻回落。
+        root.then(Commands.literal("purge")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    MinecraftServer server = context.getSource().getServer();
+                    int removed = 0;
+                    for (ServerLevel level : server.getAllLevels()) {
+                        removed += discardAll(level, UndeadPuppet.class);
+                        removed += discardAll(level, com.lrpe.deathwhisper.undead.SkeletalPterosaur.class);
+                        removed += discardAll(level, com.lrpe.deathwhisper.undead.WraithArcher.class);
+                        removed += discardAll(level, com.lrpe.deathwhisper.undead.BlackguardTitan.class);
+                    }
+                    final int n = removed;
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("已清除亡灵增援 " + n + " 只（首领保留）"), true);
+                    return Command.SINGLE_SUCCESS;
+                }));
+
+        // 调试：在玩家周围撒一批荒原石碑，用来目测碑型与密度（自然生成是进区块时按概率补的）
+        root.then(Commands.literal("stele")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> stele(context, 24, 24))
+                .then(Commands.argument("count", IntegerArgumentType.integer(1, 200))
+                        .executes(context -> stele(context, IntegerArgumentType.getInteger(context, "count"), 24))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(4, 200))
+                                .executes(context -> stele(context,
+                                        IntegerArgumentType.getInteger(context, "count"),
+                                        IntegerArgumentType.getInteger(context, "radius"))))));
+
+        // 调试：手动执行一次「进入维度清扫掉落物」，用来验证规则是否生效
+        root.then(Commands.literal("sweep")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> {
+                    ServerLevel realm = context.getSource().getServer().getLevel(RealmDimensions.UNDEAD_REALM);
+                    if (realm == null) {
+                        context.getSource().sendFailure(Component.literal("亡灵领域未加载"));
+                        return 0;
+                    }
+                    int n = RealmBorderEvents.clearDroppedItems(realm);
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("荒原吞掉了 " + n + " 件掉落物"), false);
+                    return n >= 0 ? Command.SINGLE_SUCCESS : 0;
+                }));
+
         event.getDispatcher().register(root);
+    }
+
+    private static int stele(com.mojang.brigadier.context.CommandContext<CommandSourceStack> context,
+                             int count, int radius) {
+        ServerPlayer player = context.getSource().getPlayer();
+        if (player == null) {
+            context.getSource().sendFailure(Component.literal("需要由玩家执行"));
+            return 0;
+        }
+        if (!(player.level() instanceof ServerLevel level)
+                || !level.dimension().equals(RealmDimensions.UNDEAD_REALM)) {
+            context.getSource().sendFailure(Component.literal("石碑只能在亡灵领域里撒"));
+            return 0;
+        }
+        int built = SteleDecorator.scatter(level, player.blockPosition(), radius, count,
+                level.getRandom());
+        final int shown = built;
+        context.getSource().sendSuccess(
+                () -> Component.literal("已在 " + radius + " 格范围内立起 " + shown + " 块石碑"), true);
+        return built > 0 ? Command.SINGLE_SUCCESS : 0;
+    }
+
+    /** 把某个维度里某类生物全部移除，返回移除数量。 */
+    private static <T extends net.minecraft.world.entity.Entity> int discardAll(
+            ServerLevel level, Class<T> type) {
+        java.util.List<T> list = level.getEntitiesOfClass(type, new net.minecraft.world.phys.AABB(
+                -3.0E7, -256, -3.0E7, 3.0E7, 320, 3.0E7));
+        for (T entity : list) {
+            entity.discard();
+        }
+        return list.size();
     }
 }
 

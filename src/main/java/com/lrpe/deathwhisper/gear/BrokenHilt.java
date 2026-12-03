@@ -17,12 +17,16 @@ public class BrokenHilt extends Item {
         super(properties);
     }
 
-    /** 承载断剑的过往，分三行显示为紫色斜体。 */
+    /** 承载断剑的过往，分三行显示为紫色斜体；留空的键不再占位。 */
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         String base = "item.deathwhisper.broken_hilt.story.";
         for (int i = 1; i <= 3; i++) {
-            tooltip.add(Component.translatable(base + i).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
+            Component line = Component.translatable(base + i)
+                    .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC);
+            if (!line.getString().isBlank()) {
+                tooltip.add(line);
+            }
         }
     }
 }

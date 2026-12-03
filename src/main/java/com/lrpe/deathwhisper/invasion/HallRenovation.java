@@ -40,7 +40,7 @@ public final class HallRenovation {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("deathwhisper/HallReno");
 
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     /** 玩家 z 到达此值（接近厅门）后执行。 */
     private static final int TRIGGER_Z = -8;
@@ -102,6 +102,8 @@ public final class HallRenovation {
         changed += walls(level, baseY);
         changed += pillars(level, baseY);
         changed += throne(level, baseY);
+        // 第二期：封顶、藻井、吊灯、王座浮雕、隐形补光（v2 新增）。
+        HallGrandeur.applyAfterReno(level, baseY);
 
         SoulInvasionState.get(level).setHallRenoVersion(VERSION);
         LOGGER.info("[Reno] 王座厅装修完成 version={} baseY={} 改动 {} 格", VERSION, baseY, changed);
