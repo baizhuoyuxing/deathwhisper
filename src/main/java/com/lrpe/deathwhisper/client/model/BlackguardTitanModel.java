@@ -60,6 +60,11 @@ public class BlackguardTitanModel extends BedrockAnimModel<BlackguardTitan> {
         if (counter != null && entity.isCountering() && this.counterSeconds > 0.0F) {
             applyClip(counter, Math.min(this.counterSeconds, counter.length), 1.0F, 1.0F,
                     COUNTER_POS_SCALE);
+            // 长时间停在同一帧会看着发死，架盾段给个很轻的呼吸起伏
+            ModelPart pelvis = part("pelvis");
+            if (pelvis != null && this.counterSeconds <= BlackguardTitan.COUNTER_GUARD_HOLD + 0.05F) {
+                pelvis.y += Mth.sin(ageInTicks * 0.16F) * 0.7F;
+            }
             ModelPart counterHead = part("head");
             if (counterHead != null) {
                 counterHead.yRot += netHeadYaw * DEG * 0.15F;

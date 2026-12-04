@@ -44,14 +44,14 @@ Minecraft **1.21.1** · **NeoForge 21.1.266** · 作者 **百灼** · 协议 MIT
 
 1. 安装 Minecraft 1.21.1 + NeoForge 21.1.266（或 21.1.60 以上的 21.1.x）。
 2. 安装前置 [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios)（1.21.1 对应 9.5.1 或更新的 9.x）。
-3. 把 `deathwhisper-1.0.3.jar` 与 Curios jar 一起放进 `.minecraft/mods/`。
+3. 把 `deathwhisper-1.0.4.jar` 与 Curios jar 一起放进 `.minecraft/mods/`。
 4. 首次进档提示「实验性功能」属正常，原因是模组自带自定义维度与结构。
 
 ## 从源码构建
 
 ```bash
 ./gradlew build
-# 产物：build/libs/deathwhisper-1.0.3.jar
+# 产物：build/libs/deathwhisper-1.0.4.jar
 ```
 
 需要 JDK 21。开发环境变量（MC / NeoForge 版本区间）都在 `gradle.properties` 里。

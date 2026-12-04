@@ -4,9 +4,9 @@ import com.lrpe.deathwhisper.invasion.LegionAlliance;
 import com.lrpe.deathwhisper.invasion.LegionGoals;
 import com.lrpe.deathwhisper.proto.ProtoItems;
 import com.lrpe.deathwhisper.proto.ProtoSounds;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.EntityDataAccessor;import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -18,6 +18,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -49,12 +50,12 @@ public class BlackguardTitan extends Monster {
     public static final int COUNTER_GUARD_TICKS = 120;
 
     /**
-     * 架盾段在 counter 片段里的结束时刻（秒）。
+     * 架盾段在 counter 片段里的保持时刻（秒）。
      *
-     * <p>作者动画 1.32 秒之前是「压低架盾」，之后才是起跳前扑，所以 6 秒格挡期间
-     * 只播到 1.3 秒并停住，等格挡结束再接着播后半段。
+     * <p>作者动画 1.16 秒之前两臂都是「护头架盾」，1.24 秒右臂就开始往后拉做挥击预备了；
+     * 所以 6 秒格挡期间停在 1.16 秒，两只手都还举着。
      */
-    public static final float COUNTER_GUARD_HOLD = 1.3F;
+    public static final float COUNTER_GUARD_HOLD = 1.16F;
 
     /** 反击段时长：动画 1.3 → 2.6 秒，共 26 tick。 */
     private static final int COUNTER_STRIKE_TICKS = 26;
@@ -91,6 +92,18 @@ public class BlackguardTitan extends Monster {
 
     /** 待反击的目标：格挡期间取最后一次打它的生物。 */
     private LivingEntity strikeTarget;
+
+    /** 呼应范围（格）：同一波里其他黑铠跟着一起架盾、一起下砸。 */
+    public static final double GUARD_RADIUS = 20.0;
+
+    /** 站桩待命剩余 tick，>0 时不许移动、不许自己起格挡。 */
+    private int holdTicks;
+
+    /** 速度是否已被锁成 0，避免每 tick 反复增删修饰符。 */
+    private boolean holdSpeedLocked;
+
+    private static final ResourceLocation HOLD_SPEED_ID =
+            ResourceLocation.fromNamespaceAndPath("deathwhisper", "titan_hold_speed");
 
     public BlackguardTitan(EntityType<? extends BlackguardTitan> type, Level level) {
         super(type, level);
@@ -194,12 +207,105 @@ public class BlackguardTitan extends Monster {
             this.counterCooldown--;
         }
 
+        this.tickHold();
+
         if (this.counterElapsed > 0) {
             this.tickCounter();
             return;
         }
 
         this.tryStartCounter();
+    }
+
+    /** 被同伴的格挡叫停：原地站桩，等对方真的动手才跟着一起反击。 */
+    public boolean isHolding() {
+        return this.holdTicks > 0;
+    }
+
+    private void tickHold() {
+        if (this.holdTicks > 0) {
+            this.holdTicks--;
+        }
+        // 纯站桩才清水平速度：起跳扑击那一下不能清，否则冲量下一 tick 就被抹掉
+        boolean standing = this.holdTicks > 0
+                || (this.counterElapsed > 0 && !this.counterStrikePhase);
+        if (standing) {
+            this.getNavigation().stop();
+            this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
+        }
+        this.setHoldSpeedLocked(this.holdTicks > 0 || this.counterElapsed > 0);
+    }
+
+    /** 移动速度乘 0：光 stopNavigation 拦不住 AI 每 tick 重新 moveTo。 */
+    private void setHoldSpeedLocked(boolean locked) {
+        if (locked == this.holdSpeedLocked) {
+            return;
+        }
+        this.holdSpeedLocked = locked;
+        var speed = this.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return;
+        }
+        if (locked) {
+            speed.addOrUpdateTransientModifier(new AttributeModifier(HOLD_SPEED_ID, -1.0,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        } else {
+            speed.removeModifier(HOLD_SPEED_ID);
+        }
+    }
+
+    /** 别人开始架盾：20 格内其他黑铠一起站住，等着同一波反击。 */
+    private void rallyGuard() {
+        for (BlackguardTitan ally : this.level().getEntitiesOfClass(BlackguardTitan.class,
+                this.getBoundingBox().inflate(GUARD_RADIUS),
+                o -> o != this && o.isAlive() && !o.isCountering())) {
+            ally.holdTicks = Math.max(ally.holdTicks, COUNTER_GUARD_TICKS + COUNTER_STRIKE_TICKS + 40);
+        }
+    }
+
+    /** 发起者真的扑出去了：站着等的那批直接套用同一段 counter 动作，一起扑上去。 */
+    private void signalSlam() {
+        LivingEntity attacker = this.strikeTarget;
+        for (BlackguardTitan ally : this.level().getEntitiesOfClass(BlackguardTitan.class,
+                this.getBoundingBox().inflate(GUARD_RADIUS),
+                o -> o != this && o.isAlive() && o.holdTicks > 0)) {
+            ally.joinCounter(attacker);
+        }
+    }
+
+    /** 白架没打起来：把等着的那批放开。 */
+    private void releaseGuard() {
+        for (BlackguardTitan ally : this.level().getEntitiesOfClass(BlackguardTitan.class,
+                this.getBoundingBox().inflate(GUARD_RADIUS),
+                o -> o != this && o.holdTicks > 0)) {
+            ally.holdTicks = 0;
+        }
+    }
+
+    /**
+     * 跟着带头人一起反击。
+     *
+     * <p>动作不做新的：直接把实体状态推进 counter 片段的「反击段」，
+     * 播的就是带头人同一段 1.3 → 2.6 秒的起跳下砸，落手时刻也一致。
+     */
+    private void joinCounter(LivingEntity attacker) {
+        if (this.counterElapsed > 0) {
+            return;
+        }
+        this.holdTicks = 0;
+        this.counterCooldown = COUNTER_COOLDOWN;
+        this.counterElapsed = COUNTER_GUARD_TICKS;
+        this.counterStrikePhase = true;
+        this.counterStrikeTicks = COUNTER_STRIKE_TICKS;
+        this.counterStruck = true;
+        LivingEntity target = attacker != null && attacker.isAlive() ? attacker : this.getTarget();
+        this.strikeTarget = target;
+        this.entityData.set(DATA_COUNTER_PROGRESS, COUNTER_GUARD_TICKS);
+        this.playSound(SoundEvents.SHIELD_BLOCK, 0.9F, 0.85F);
+        this.getNavigation().stop();
+        if (target != null && target.isAlive()) {
+            this.lungeAt(target);
+        }
     }
 
     private void tickCounter() {
@@ -229,6 +335,7 @@ public class BlackguardTitan extends Monster {
         this.counterStrikeTicks = COUNTER_STRIKE_TICKS;
         this.entityData.set(DATA_COUNTER_PROGRESS, COUNTER_GUARD_TICKS);
         this.playSound(SoundEvents.SHIELD_BLOCK, 0.9F, 0.85F);
+        this.signalSlam();
         LivingEntity target = this.strikeTarget;
         if (target != null && target.isAlive()) {
             this.lungeAt(target);
@@ -249,7 +356,7 @@ public class BlackguardTitan extends Monster {
     }
 
     private void tryStartCounter() {
-        if (this.counterCooldown > 0 || this.isDeadOrDying()) {
+        if (this.counterCooldown > 0 || this.isDeadOrDying() || this.isHolding()) {
             return;
         }
         LivingEntity target = this.getTarget();
@@ -264,6 +371,7 @@ public class BlackguardTitan extends Monster {
         this.getNavigation().stop();
         this.entityData.set(DATA_COUNTER_PROGRESS, this.counterElapsed);
         this.playSound(SoundEvents.SHIELD_BLOCK, 0.7F, 0.7F);
+        this.rallyGuard();
     }
 
     /**
@@ -296,8 +404,10 @@ public class BlackguardTitan extends Monster {
         if (distance < 0.01) {
             return;
         }
-        double speed = Math.min(1.0, Math.max(0.3, distance * 0.32));
-        this.setDeltaMovement(dx / distance * speed, 0.45, dz / distance * speed);
+        // 水平速度卡在 0.6 格/tick 以内：再快就一帧跨好几格，看着像瞬移、像掉帧。
+        // 剩下的距离交给空中的持续推行和落手前的补位。
+        double speed = Math.min(0.6, Math.max(0.22, distance * 0.16));
+        this.setDeltaMovement(dx / distance * speed, 0.5, dz / distance * speed);
         this.hasImpulse = true;
     }
 
@@ -339,6 +449,7 @@ public class BlackguardTitan extends Monster {
         this.strikeTarget = null;
         this.counterCooldown = COUNTER_COOLDOWN;
         this.entityData.set(DATA_COUNTER_PROGRESS, 0);
+        this.releaseGuard();
     }
 
     @Override
@@ -395,6 +506,11 @@ public class BlackguardTitan extends Monster {
 
         @Override
         public void tick() {
+            if (this.mob instanceof BlackguardTitan titan && titan.isHolding()) {
+                // 被同伴的格挡叫停：原地不动，等同一波的下砸
+                this.mob.getNavigation().stop();
+                return;
+            }
             this.tickPendingHit();
             if (this.extraCooldown > 0) {
                 this.extraCooldown--;
@@ -438,7 +554,8 @@ public class BlackguardTitan extends Monster {
         /** 额外间歇内、上一锤尚未落地、或正在架盾时不接受新的攻击指令。 */
         @Override
         protected boolean isTimeToAttack() {
-            if (this.mob instanceof BlackguardTitan titan && titan.isCountering()) {
+            if (this.mob instanceof BlackguardTitan titan
+                    && (titan.isCountering() || titan.isHolding())) {
                 return false;
             }
             return super.isTimeToAttack() && this.extraCooldown <= 0 && this.pendingHit < 0;
