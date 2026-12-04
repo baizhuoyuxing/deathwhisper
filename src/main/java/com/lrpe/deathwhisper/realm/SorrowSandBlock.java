@@ -2,6 +2,8 @@ package com.lrpe.deathwhisper.realm;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -24,6 +26,14 @@ public class SorrowSandBlock extends Block {
     /** amplifier 0 = 减速 I。 */
     private static final int SLOWNESS_AMPLIFIER = 0;
 
+    /**
+     * 每个被随机挑中的方块冒出灵魂粒子的概率。
+     *
+     * <p>悲怨沙铺满整片荒原，取值必须很小，否则整个地面会像开了雾效；
+     * 0.02 在视距内大约是每 tick 几十粒，看起来是稀疏浮起的灵魂烟。
+     */
+    private static final float SOUL_PARTICLE_CHANCE = 0.02F;
+
     public SorrowSandBlock(Properties properties) {
         super(properties);
     }
@@ -31,6 +41,28 @@ public class SorrowSandBlock extends Block {
     @Override
     public MapCodec<? extends Block> codec() {
         return CODEC;
+    }
+
+    /**
+     * 灵魂沙那种蓝色灵魂粒子：只在裸露的上表面、且上方是空气时冒，
+     * 缓慢上浮并轻微飘散，藏在沙层底下或贴着墙面的面不会发。
+     */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (random.nextFloat() >= SOUL_PARTICLE_CHANCE) {
+            return;
+        }
+        if (!level.getBlockState(pos.above()).isAir()) {
+            return;
+        }
+        double x = pos.getX() + 0.15D + random.nextDouble() * 0.7D;
+        double y = pos.getY() + 1.0D;
+        double z = pos.getZ() + 0.15D + random.nextDouble() * 0.7D;
+        level.addParticle(ParticleTypes.SOUL,
+                x, y, z,
+                (random.nextDouble() - 0.5D) * 0.01D,
+                0.01D + random.nextDouble() * 0.02D,
+                (random.nextDouble() - 0.5D) * 0.01D);
     }
 
     @Override

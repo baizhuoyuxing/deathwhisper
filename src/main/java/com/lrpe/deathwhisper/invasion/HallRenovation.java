@@ -60,18 +60,27 @@ public final class HallRenovation {
     private HallRenovation() {
     }
 
+    /** 已确认装修完的维度（同 {@link HallPillarTrim} 的短路机制）。 */
+    private static ServerLevel settledLevel = null;
+
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (!(player.level() instanceof ServerLevel level)
-                || !level.dimension().equals(RealmDimensions.UNDEAD_REALM)
+        if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (level == settledLevel) {
+            return;
+        }
+        if (!level.dimension().equals(RealmDimensions.UNDEAD_REALM)
                 || player.getZ() < TRIGGER_Z) {
             return;
         }
         SoulInvasionState state = SoulInvasionState.get(level);
         if (!state.isArenaBuilt() || state.getHallRenoVersion() >= VERSION) {
+            settledLevel = level;
             return;
         }
         // 装修前先确保粗柱已削细（老存档可能还没触发柱网精简）。

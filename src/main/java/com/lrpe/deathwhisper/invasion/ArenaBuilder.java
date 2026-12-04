@@ -31,42 +31,47 @@ public final class ArenaBuilder {
             ResourceLocation.fromNamespaceAndPath("deathwhisper", "undead_stronghold/throne_hall");
 
     /**
-     * 整座城堡（九块拼合）的西北角世界坐标。
+     * 整座城堡（六块拼合）的西北角世界坐标。
      *
-     * <p>城堡局部 112×48×112，内部大厅质心在局部 (46,61)。这里让大厅质心正好落在
-     * 世界 (0,32)，于是旧玩法里以 x=0、z≈32~52 为中轴的 Boss 落点、魂匣、收束门
-     * 仍然落在新大厅肚子里，不必整体重标。
+     * <p>城堡局部 150×182×206，大厅中心在局部 (86,115)。这里让大厅中心正好落在
+     * 世界 (0,32)，于是以 x=0、z≈32~52 为中轴的 Boss 落点、魂匣、收束门仍然落在新厅肚子里。
      */
-    public static final int ORIGIN_X = -46;
-    public static final int ORIGIN_Z = -29;
+    public static final int ORIGIN_X = -86;
+    public static final int ORIGIN_Z = -83;
 
-    /** 进场前广场向北整平到的 z（城堡北墙在 z=−29，广场再往北留一段）。 */
-    public static final int FORECOURT_Z = -46;
+    /**
+     * 城堡局部 y 与世界地面的错位：让局部 y=64（大厅站立面）落在 baseY+1，
+     * 也就是和整平后的地面齐平。城堡下半截（山基 + 下层窖）自然埋进悲怨沙里。
+     */
+    public static final int BASE_OFFSET = 63;
 
-    /** 领域侧返回门：正对北墙那道被砸穿的豁口，玩家落点在其南侧。 */
-    public static final int ARRIVAL_GATE_X = -10;
-    public static final int ARRIVAL_GATE_Z = -40;
+    /** 进场前广场向北整平到的 z（城堡北墙在 z=−83，广场再往北留一段）。 */
+    public static final int FORECOURT_Z = -100;
+
+    /** 领域侧返回门：正对北墙，玩家落点在其南侧。 */
+    public static final int ARRIVAL_GATE_X = 0;
+    public static final int ARRIVAL_GATE_Z = -95;
 
     /** 整平/清场在城堡 footprint 之外额外留的余量。 */
     private static final int MARGIN = 8;
 
     /**
-     * 大厅地板相对台基的高度：实机探针在 (−7,−7) 量到紫色地毯块在 y=74、站立面 y=75，
-     * 即 baseY + 5。城堡有屋顶，不能用 heightmap 取 Boss 落点（会取到屋顶），
+     * 大厅地板相对结构原点的高度：这座城堡主厅地板在局部 y61~63，站立面是 y64。
+     * 城堡有屋顶，不能用 heightmap 取 Boss 落点（会取到屋顶），
      * 所以 Boss / 魂匣 / 收束门一律走 {@link #hallFloorY}。
      */
-    public static final int HALL_FLOOR_LOCAL_Y = 5;
+    public static final int HALL_FLOOR_LOCAL_Y = CastleBuilder.HALL_LOCAL_FLOOR_Y;
 
-    /** 大厅中心的世界坐标（线下扫 3D 占用网格找出的最大室内空腔：local x 39 / z 22）。 */
-    public static final int HALL_X = ORIGIN_X + 39;
-    public static final int HALL_Z = ORIGIN_Z + 22;
+    /** 大厅中心的世界坐标。 */
+    public static final int HALL_X = ORIGIN_X + CastleBuilder.HALL_LOCAL_X;
+    public static final int HALL_Z = ORIGIN_Z + CastleBuilder.HALL_LOCAL_Z;
 
     /** 城堡最终所在的世界范围边长。 */
     public static final int FOOT_SX = CastleBuilder.SIZE_X;
     public static final int FOOT_SZ = CastleBuilder.SIZE_Z;
 
-    /** 收束门基点：台前 2 格，保证 48 格吸取半径罩得住整个厅。 */
-    public static final int COLLAPSE_Z = 44;
+    /** 收束门基点：大厅南界（z≈79）外 2 格，保证 48 格吸取半径罩得住整个厅。 */
+    public static final int COLLAPSE_Z = 81;
 
     /**
      * 王座厅台基允许的最低高度。
@@ -74,6 +79,12 @@ public final class ArenaBuilder {
      * 那样整座厅会被一砖一砖砌进虚空底部 —— 实机见过厅角方块落在 y=-64。
      */
     private static final int MIN_HALL_BASE_Y = 40;
+
+    /**
+     * 城堡结构版本。nbt 结构换了模样（削地形 / 换陶土 / 只留主体）就递增，
+     * 老存档据此重建一次；对得上就永远跳过建造。
+     */
+    public static final int ARENA_VERSION = 2;
 
     private ArenaBuilder() {
     }
@@ -90,15 +101,15 @@ public final class ArenaBuilder {
      * @return {@code true} 表示本次真的建好了
      */
     public static boolean ensureBuilt(ServerLevel realm, SoulInvasionState state) {
-        // 快速路径：建过且记下了台基高度 —— 只抽查大厅质心那 3 格方块，不加载整平区。
-        // 之前无论建没建都先把整平区 81 个区块全 loadChunks 一遍，这活儿在入侵那一瞬间要跑两次，
-        // 是「摄魂条满的瞬间整个游戏卡住」的主要来源。
-        if (state.isArenaBuilt() && state.getArenaBaseY() > MIN_HALL_BASE_Y) {
-            if (castleStandsAt(realm, state.getArenaBaseY())) {
-                return false;
-            }
-            LOGGER.warn("[Arena] 存档标记为已建，但城堡底不在 y={}（多半建到虚空去了），强制重建",
-                    state.getArenaBaseY());
+        // 快速路径：认「已建 + 结构版本号」。版本号对得上就直接返回，
+        // 连一格方块都不去抽查 —— 以前每次开门都要抽 3 格，那 3 格在领域未加载时会
+        // 触发区块加载，是「满条开门卡住」的一部分。
+        // 结构 nbt 换了模样就递增 ARENA_VERSION，老存档因此重建且只重建一次。
+        if (state.isArenaBuilt() && state.getArenaVersion() == ARENA_VERSION) {
+            return false;
+        }
+        if (state.isArenaBuilt()) {
+            LOGGER.info("[Arena] 结构版本 {} → {}，重建一次", state.getArenaVersion(), ARENA_VERSION);
             state.debugResetArena();
         }
 
@@ -113,40 +124,37 @@ public final class ArenaBuilder {
         // 于是台基算成 -64，整座城堡被砌在虚空底部。
         loadChunks(realm, flatX0, flatZ0, flatSX, flatSZ);
         int baseY = sampleBaseY(realm, flatZ0);
-        if (baseY <= MIN_HALL_BASE_Y) {
+        boolean sampledBad = baseY <= MIN_HALL_BASE_Y;
+        if (sampledBad) {
             LOGGER.warn("[Arena] 地表采样异常 baseY={}，回退到 {}", baseY, MIN_HALL_BASE_Y);
             baseY = MIN_HALL_BASE_Y;
         }
 
-        if (state.isArenaBuilt()) {
-            // 老存档没有 arena_base_y 记录，只能按当前台基校验一次；校验完就补上记录。
-            if (castleStandsAt(realm, baseY)) {
-                LOGGER.info("[Arena] 跳过建造：存档标记 arenaBuilt=true，城堡底 y={} 在位", baseY);
-                state.setArenaBaseY(baseY);
-                return false;
-            }
-            LOGGER.warn("[Arena] 存档标记为已建，但城堡底不在 y={}（多半建到虚空去了），强制重建", baseY);
-            state.debugResetArena();
-        }
         LOGGER.info("[Arena] 城堡 {}×{}×{}，台基 y={}",
                 CastleBuilder.SIZE_X, CastleBuilder.SIZE_Y, CastleBuilder.SIZE_Z, baseY);
 
         // 重建前清场：旧厅连同台基一起清空，再统一整平。
         // 旧实现直接按 heightmap 峰值整平，而区域里已经站着旧厅，heightmap 把旧结构顶算成地表，
         // 峰值被抬高，新结构就建在更高的台基上、旧厅还留在原处 —— 视觉上整座建筑“浮空”。
+        // 注意只清地面以上的旧结构：新城堡下半截（山基）本来就该埋进地里，
+        // 把地下也清空再回填七十格沙子，光回填就是几百万次 setBlock。
         clearAbove(realm, flatX0, flatZ0, flatSX, flatSZ,
-                baseY - 10, baseY + CastleBuilder.SIZE_Y + 6);
+                baseY - 2, baseY + CastleBuilder.SIZE_Y + 6);
         // 第二道修复：把残留在虚空底部的旧厅（误建产物）一并抹掉。
-        clearAbove(realm, flatX0, flatZ0, flatSX, flatSZ,
-                realm.getMinBuildHeight(), MIN_HALL_BASE_Y - 10);
+        // 只在本次采样异常（说明之前确实误建到过虚空底部）时才做：
+        // 这一片是 footprint × 95 层，正常重建时大约是 360 万次 setBlock，白跑就是好几秒卡顿。
+        if (sampledBad) {
+            clearAbove(realm, flatX0, flatZ0, flatSX, flatSZ,
+                    realm.getMinBuildHeight(), MIN_HALL_BASE_Y - 10);
+        }
         flattenTo(realm, flatX0, flatZ0, flatSX, flatSZ, baseY);
 
-        BlockPos origin = new BlockPos(ORIGIN_X, baseY - 1, ORIGIN_Z);
+        BlockPos origin = new BlockPos(ORIGIN_X, baseY - BASE_OFFSET, ORIGIN_Z);
         LOGGER.info("[Arena] 城堡原点 {}", origin);
 
         int pieces = CastleBuilder.placePieces(realm, origin);
-        if (pieces < 9) {
-            LOGGER.error("[Arena] 城堡只铺上 {}/9 块，判定失败", pieces);
+        if (pieces < 6) {
+            LOGGER.error("[Arena] 城堡只铺上 {}/6 块，判定失败", pieces);
             return false;
         }
         // 做旧：风化 + 塌方 + 豁口 + 藤蔓蛛网碎石（固定种子，重建形状一致）。
@@ -154,6 +162,7 @@ public final class ArenaBuilder {
         sampleLog(realm, origin);
         state.markArenaBuilt();
         state.setArenaBaseY(baseY);
+        state.setArenaVersion(ARENA_VERSION);
 
         // 旧的按坐标写死的装修（骨柱改细/黑金红装修）是为 61×65 的老厅写的，
         // 换城堡后坐标全不对，会往城堡肚子上乱刷方块，这里整段停用。
@@ -231,7 +240,7 @@ public final class ArenaBuilder {
     /** 城堡是否真的站在这个台基上：大厅质心下方一格是实心就算在位。 */
     private static boolean castleStandsAt(ServerLevel level, int baseY) {
         int cx = HALL_X;
-        int cz = ORIGIN_Z + CastleBuilder.HALL_LOCAL_Z;
+        int cz = HALL_Z;
         int[] ys = { baseY, baseY + 1, baseY + 2 };
         for (int y : ys) {
             if (!level.getBlockState(new BlockPos(cx, y, cz)).isAir()) {
@@ -244,7 +253,8 @@ public final class ArenaBuilder {
     /**
      * 大厅地板的世界 Y：Boss 落点、魂匣台、收束门都按它算。
      *
-     * <p>城堡整体比台基低一格（origin.y = baseY - 1），所以大厅站立面是 baseY + 4。
+     * <p>城堡整体比台基低 {@link #BASE_OFFSET} 格（origin.y = baseY − 63），
+     * 于是局部 y64 的大厅地板正好落在 baseY+1，和地面齐平。
      * 不用 heightmap：城堡有屋顶，采样会取到屋顶高度，首领就会站在房顶上。
      */
     public static double hallFloorY(ServerLevel realm) {
@@ -252,7 +262,7 @@ public final class ArenaBuilder {
         if (baseY <= MIN_HALL_BASE_Y) {
             baseY = MIN_HALL_BASE_Y;
         }
-        return baseY - 1 + HALL_FLOOR_LOCAL_Y;
+        return baseY - BASE_OFFSET + HALL_FLOOR_LOCAL_Y;
     }
 
     /**

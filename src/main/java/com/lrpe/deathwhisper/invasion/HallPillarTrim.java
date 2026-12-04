@@ -84,6 +84,14 @@ public final class HallPillarTrim {
     private HallPillarTrim() {
     }
 
+    /**
+     * 已确认处理完的维度：之后每个 tick 直接返回。
+     *
+     * <p>三个「老存档补跑」pass 都挂在 PlayerTick 上，玩家站在厅里时每 tick 都要取一次
+     * SavedData 再比版本号；做完以后这笔开销纯属浪费，用一个维度引用短路掉。
+     */
+    private static ServerLevel settledLevel = null;
+
     /** 老存档补执行：厅已建好、版本落后，且玩家走进厅门附近时跑一次。 */
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -91,6 +99,9 @@ public final class HallPillarTrim {
             return;
         }
         if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (level == settledLevel) {
             return;
         }
         if (!level.dimension().equals(RealmDimensions.UNDEAD_REALM)) {
@@ -104,8 +115,12 @@ public final class HallPillarTrim {
 
     /** 老存档补执行：厅已建好、版本落后时跑一次；已完成则立即返回。 */
     public static void ensureTrimmed(ServerLevel level) {
+        if (level == settledLevel) {
+            return;
+        }
         SoulInvasionState state = SoulInvasionState.get(level);
         if (!state.isArenaBuilt() || state.getHallTrimVersion() >= VERSION) {
+            settledLevel = level;
             return;
         }
         trimNow(level);

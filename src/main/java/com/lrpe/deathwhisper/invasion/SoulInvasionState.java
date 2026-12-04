@@ -63,6 +63,12 @@ public class SoulInvasionState extends SavedData {
     private int arenaBaseY = 0;
 
     /**
+     * 已落成的城堡结构版本。结构资源（nbt）换了模样就递增这个数，
+     * 老存档因此重建一次，之后直接认版本号跳过 —— 不再每次都去抽查方块。
+     */
+    private int arenaVersion = 0;
+
+    /**
      * 王座厅柱网精简版本：0=仍是原始 3×3 粗柱；{@code >=1} 表示已执行过
      * {@link HallPillarTrim} 的对应版本。调整柱网规则后递增版本即可对老存档重跑。
      */
@@ -94,6 +100,7 @@ public class SoulInvasionState extends SavedData {
         state.bossSpawned = tag.getBoolean("boss_spawned");
         state.arenaBuilt = tag.getBoolean("arena_built");
         state.arenaBaseY = tag.getInt("arena_base_y");
+        state.arenaVersion = tag.getInt("arena_version");
         state.hallTrimVersion = tag.getInt("hall_trim_version");
         state.hallRenoVersion = tag.getInt("hall_reno_version");
         state.milestone = tag.getInt("milestone");
@@ -232,6 +239,17 @@ public class SoulInvasionState extends SavedData {
     /** 落成时记下台基高度，之后校验城堡是否在原地就不用重新加载整平区。 */
     public void setArenaBaseY(int y) {
         this.arenaBaseY = y;
+        setDirty();
+    }
+
+    /** 已落成的城堡结构版本（0=老存档没记录）。 */
+    public int getArenaVersion() {
+        return arenaVersion;
+    }
+
+    /** 结构版本，nbt 换模样时由 {@code ArenaBuilder} 写新值。 */
+    public void setArenaVersion(int v) {
+        this.arenaVersion = v;
         setDirty();
     }
 
@@ -396,6 +414,7 @@ public class SoulInvasionState extends SavedData {
         tag.putBoolean("boss_spawned", bossSpawned);
         tag.putBoolean("arena_built", arenaBuilt);
         tag.putInt("arena_base_y", arenaBaseY);
+        tag.putInt("arena_version", arenaVersion);
         tag.putInt("hall_trim_version", hallTrimVersion);
         tag.putInt("hall_reno_version", hallRenoVersion);
         tag.putInt("milestone", milestone);

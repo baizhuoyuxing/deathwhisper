@@ -160,8 +160,8 @@ public class DevCommandEvents {
                     boolean built = ArenaBuilder.rebuild(realm, state);
                     context.getSource().sendSuccess(
                             () -> Component.literal(built
-                                    ? "王座厅已重建：x −30…30 / z 0…64"
-                                    : "王座厅重建失败（结构文件缺失）"),
+                                    ? "崖堡已重建：x −86…64 / z −83…123（实机看看厅有多大）"
+                                    : "崖堡重建失败（结构文件缺失）"),
                             true);
                     return built ? Command.SINGLE_SUCCESS : 0;
                 }));

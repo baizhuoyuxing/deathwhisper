@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -52,19 +53,28 @@ public class InvasionManager {
     public static void trigger(ServerLevel level, BlockPos center) {
         MinecraftServer server = level.getServer();
         SoulInvasionState state = SoulInvasionState.get(server.overworld());
+        long t0 = System.nanoTime();
 
         // 先把王座厅落成，再建门：门的落点 y 取 Heightmap，台基抬起来之前算出来的 y 会把人埋进沙子里
         ServerLevel realm = server.getLevel(RealmDimensions.UNDEAD_REALM);
         if (realm != null) {
             ArenaBuilder.ensureBuilt(realm, state);
         }
+        long t1 = System.nanoTime();
 
         spawnInvasionWave(level, center.getCenter());
+        long t2 = System.nanoTime();
         BlockPos gate = buildMainPortal(level, center);
+        long t3 = System.nanoTime();
 
         if (spawnBossOnce(server, state)) {
             PacketDistributor.sendToAllPlayers(new BossBannerPayload(BANNER_KEY, BANNER_TICKS));
         }
+        long t4 = System.nanoTime();
+        // 分步计时：以后再卡，从日志就能看出是建厅、刷怪、开门还是放 Boss 慢
+        LOGGER.info("[Invasion] 开门耗时 场地 {} ms / 潮水 {} ms / 传送门 {} ms / Boss {} ms",
+                (t1 - t0) / 1_000_000L, (t2 - t1) / 1_000_000L,
+                (t3 - t2) / 1_000_000L, (t4 - t3) / 1_000_000L);
         // 大字与摄魂条消失后再公布门的位置（多留 10 tick 余量，避免文字还没收干净就刷聊天）
         InvasionAnnouncer.schedule(server, BANNER_TICKS + 10,
                 () -> InvasionAnnouncer.broadcastGate(server, gate));
@@ -164,71 +174,55 @@ public class InvasionManager {
     private static final int ARRIVAL_CANDIDATES = 4;
 
     /**
-     * 在亡灵领域「可活动范围」里随机挑一处作为到达门位置。
+     * 领域侧到达门的位置 = 玩家摄魂条满那一刻站的坐标。
      *
-     * <p>可活动范围 = 世界边界以内、玩家站得住也走得出去的开阔地面：
-     * 脚下实心、头顶 3 格空气、能看到天空（排除洞穴和建筑内部），并且不在城堡 footprint 内。
+     * <p>以前是整片荒原随机撒点：为了校验候选地面会顺手生成最多 8 个新区块，
+     * 每个区块跑一遍地形/结构/光照，开门那一 tick 就是好几秒的卡顿。
+     * 现在直接沿用玩家自己的坐标，不再随机搜索，也不生成一片区块。
      *
-     * <p>随机方式：先在整片荒原的方形范围里均匀撒点（不是只在一个窄环带上），
-     * 命中若干候选后再从候选里随机挑一个，所以不会出现「总是落在同一侧」；
-     * 只有整片范围都找不到可用地面时才退回北广场。
+     * <p>越界、正好压在城堡 footprint 上、或那格站不住时，退回北广场。
      */
-    public static BlockPos pickArrivalSpot(ServerLevel realm) {
+    public static BlockPos pickArrivalSpot(ServerLevel realm, BlockPos anchor) {
+        long startedAt = System.nanoTime();
         int keepOutX0 = ArenaBuilder.ORIGIN_X - 8;
         int keepOutX1 = ArenaBuilder.ORIGIN_X + CastleBuilder.SIZE_X + 8;
         int keepOutZ0 = ArenaBuilder.ORIGIN_Z - 8;
         int keepOutZ1 = ArenaBuilder.ORIGIN_Z + CastleBuilder.SIZE_Z + 8;
         int landShift = (int) Math.floor(0.5 + RealmPortalEntity.LANDING_OFFSET);
-        int centerX = ArenaBuilder.ORIGIN_X + CastleBuilder.SIZE_X / 2;
-        int centerZ = ArenaBuilder.ORIGIN_Z + CastleBuilder.SIZE_Z / 2;
 
-        long startedAt = System.nanoTime();
-        List<BlockPos> candidates = new java.util.ArrayList<>();
-        java.util.Set<Long> visitedChunks = new java.util.HashSet<>();
+        // 直接用玩家满条时站的那一格：他在哪儿满条，门就开在领域的同一个坐标上。
+        int x = anchor.getX();
+        int z = anchor.getZ();
 
-        // 外层随机挑区块（每块只生成一次，总量受限），内层在区块里随机挑列，
-        // 既保证散布够开，又不会因为生成几十个区块把服务器线程卡住十几秒。
-        for (int chunkTry = 0; chunkTry < ARRIVAL_CHUNK_TRIES && candidates.size() < ARRIVAL_CANDIDATES; chunkTry++) {
-            int baseX = centerX + realm.random.nextInt(REALM_SEARCH_HALF * 2 + 1) - REALM_SEARCH_HALF;
-            int baseZ = centerZ + realm.random.nextInt(REALM_SEARCH_HALF * 2 + 1) - REALM_SEARCH_HALF;
-            if (baseX > keepOutX0 && baseX < keepOutX1 && baseZ > keepOutZ0 && baseZ < keepOutZ1) {
-                continue;
-            }
-            long key = ((long) (baseX >> 4) << 32) ^ ((baseZ >> 4) & 0xFFFFFFFFL);
-            if (!visitedChunks.add(key)) {
-                continue;
-            }
-            realm.getChunk(baseX >> 4, baseZ >> 4);
-            for (int col = 0; col < ARRIVAL_COLUMNS_PER_CHUNK; col++) {
-                int x = (baseX & ~15) + realm.random.nextInt(16);
-                int z = (baseZ & ~15) + realm.random.nextInt(16);
-                if (x > keepOutX0 && x < keepOutX1 && z > keepOutZ0 && z < keepOutZ1) {
-                    continue;
-                }
-                if (!isWalkableGround(realm, x, z) || !isWalkableGround(realm, x, z + landShift)) {
-                    continue;
-                }
-                candidates.add(new BlockPos(x, surface(realm, x, z), z));
-                if (candidates.size() >= ARRIVAL_CANDIDATES) {
-                    break;
-                }
-            }
+        // 夹进世界边界（留 32 格余量，别让门贴着墙）
+        WorldBorder border = realm.getWorldBorder();
+        int minX = (int) Math.ceil(border.getMinX()) + 32;
+        int maxX = (int) Math.floor(border.getMaxX()) - 32;
+        int minZ = (int) Math.ceil(border.getMinZ()) + 32;
+        int maxZ = (int) Math.floor(border.getMaxZ()) - 32;
+        x = Math.max(minX, Math.min(maxX, x));
+        z = Math.max(minZ, Math.min(maxZ, z));
+
+        // 同坐标正好压在城堡 footprint 里（玩家在主世界也站在这片坐标上）→ 挪到北广场
+        boolean fellBack = false;
+        if (x > keepOutX0 && x < keepOutX1 && z > keepOutZ0 && z < keepOutZ1) {
+            x = ArenaBuilder.ARRIVAL_GATE_X;
+            z = ArenaBuilder.ARRIVAL_GATE_Z;
+            fellBack = true;
+        }
+        // 站不住（水里、陡坡、树顶）也退回北广场
+        if (!fellBack
+                && (!isWalkableGround(realm, x, z) || !isWalkableGround(realm, x, z + landShift))) {
+            x = ArenaBuilder.ARRIVAL_GATE_X;
+            z = ArenaBuilder.ARRIVAL_GATE_Z;
+            fellBack = true;
         }
 
-        if (!candidates.isEmpty()) {
-            BlockPos spot = candidates.get(realm.random.nextInt(candidates.size()));
-            LOGGER.info("[Invasion] 领域到达门随机落在 ({}, {})，候选 {} 个，选点耗时 {} ms",
-                    spot.getX(), spot.getZ(), candidates.size(),
-                    (System.nanoTime() - startedAt) / 1_000_000L);
-            return spot;
-        }
-
-        LOGGER.info("[Invasion] 随机落点未命中，退回北广场 ({}, {})，选点耗时 {} ms",
-                ArenaBuilder.ARRIVAL_GATE_X, ArenaBuilder.ARRIVAL_GATE_Z,
+        BlockPos spot = new BlockPos(x, surface(realm, x, z), z);
+        LOGGER.info("[Invasion] 领域到达门落在 ({}, {}){}，选点耗时 {} ms",
+                spot.getX(), spot.getZ(), fellBack ? "（退回北广场）" : "",
                 (System.nanoTime() - startedAt) / 1_000_000L);
-        return new BlockPos(ArenaBuilder.ARRIVAL_GATE_X,
-                surface(realm, ArenaBuilder.ARRIVAL_GATE_X, ArenaBuilder.ARRIVAL_GATE_Z),
-                ArenaBuilder.ARRIVAL_GATE_Z);
+        return spot;
     }
 
     /**
@@ -277,6 +271,21 @@ public class InvasionManager {
         // 头顶必须是露天的：这一列的地表高度就是这个站立面，说明上面没有屋顶、洞穴顶或树冠。
         // 不能用 canSeeSky —— 亡灵领域的 dimension_type 里 has_skylight=false，那会恒为 false。
         return realm.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) == y;
+    }
+
+    /**
+     * 清掉指定点周围半径 {@code r} 内的领域传送门。
+     *
+     * <p>用小范围 AABB 而不是整维度 —— 整维度那种查询会让 getEntitiesOfClass
+     * 去遍历上万个 section，开门时白卡好几秒。
+     */
+    private static void discardGatesNear(ServerLevel realm, int cx, int cz, int r) {
+        List<RealmPortalEntity> gates = realm.getEntitiesOfClass(RealmPortalEntity.class,
+                new AABB(cx - r, realm.getMinBuildHeight(), cz - r,
+                        cx + r, realm.getMaxBuildHeight(), cz + r));
+        for (RealmPortalEntity gate : gates) {
+            gate.discard();
+        }
     }
 
     /**
@@ -336,11 +345,12 @@ public class InvasionManager {
         // 领域侧门的位置：每次入侵都重新随机选点，并清掉上一轮留下的领域门，
         // 否则一个存档里所有入侵都会落在同一个「首次随机」的位置。
         SoulInvasionState state = SoulInvasionState.get(overworld);
-        for (RealmPortalEntity oldGate : realm.getEntitiesOfClass(RealmPortalEntity.class,
-                new AABB(-30000000, -64, -30000000, 30000000, 320, 30000000))) {
-            oldGate.discard();
-        }
-        BlockPos spot = pickArrivalSpot(realm);
+        // 只扫上次到达点周围：原来用 ±3000 万的 AABB，等于让 getEntitiesOfClass
+        // 遍历整个维度的上万个 section，开门时能白卡好几秒。
+        discardGatesNear(realm, state.getArrivalX(), state.getArrivalZ(), 96);
+        BlockPos spot = pickArrivalSpot(realm, center);
+        // 新落点附近也扫一遍，防止上一轮的门恰好落在这一带（状态里只记了最后一次）
+        discardGatesNear(realm, spot.getX(), spot.getZ(), 32);
         state.setArrivalPoint(spot.getX(), spot.getZ());
         int ax = state.getArrivalX();
         int az = state.getArrivalZ();

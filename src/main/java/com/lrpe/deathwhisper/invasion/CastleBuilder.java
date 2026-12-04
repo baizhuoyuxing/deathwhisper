@@ -20,49 +20,50 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import org.slf4j.Logger;
 
 /**
- * 整座城堡：把 The Lost Castle 的九块结构拼成一座 112×48×112 的城堡，
+ * 整座城堡：把 Dark Fantasy Castle 的六块结构拼成一座 150×182×206 的崖堡，
  * 铺进亡灵领域后做一遍"废墟化"处理。
  *
- * <p>九个偏移不是猜的，是按 jigsaw 的 name/target 关系解出来的：castle_mm 是根，
- * 它向四方对接 tm/ml/mr/bm，tm 再接 tl/tr、bm 再接 bl/br。九块**全部 rot=0**，
- * 所以不存在楼梯/门朝向的连带映射问题。
+ * <p>素材来自 Bloxelizer 上的 Dark Fantasy Castle（作者 MrMiniMoi，原 .litematic 160×192×208、
+ * 736,587 方块），由 {@code tools/litematic_to_structure.py} 解码裁剪成 x150×y182×z206，
+ * 按 x2×z3 拆成六块 nbt。解码时已把水/岩浆/火焰/下界门等会流动或消失的方块换成空气，
+ * 把草地/泥土/黏土压成灵魂沙，并去掉了草木植被。
  *
- * <p>做旧分三层：方块级风化（裂砖/苔石/塌落）、结构级豁口（城墙被打穿的缺口、
- * 屋顶塌方）、以及填充物（藤蔓/蛛网/碎石/悲怨沙）。
+ * <p>做旧只做方块级风化：原作者这座建筑本身就是完整的，屋顶塌方/墙体开洞那套是按旧城堡
+ * 61×65 的厅写死的坐标，套过来只会砸穿新厅，已停用。
  */
 public final class CastleBuilder {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    public static final int SIZE_X = 112;
-    public static final int SIZE_Y = 48;
-    public static final int SIZE_Z = 112;
+    public static final int SIZE_X = 150;
+    public static final int SIZE_Y = 182;
+    public static final int SIZE_Z = 206;
 
     /** 城堡内部大厅的局部中心（实测空腔质心）——Boss 战与魂匣都以它为锚。 */
-    public static final int HALL_LOCAL_X = 46;
-    public static final int HALL_LOCAL_Z = 61;
+    public static final int HALL_LOCAL_X = 86;
+    public static final int HALL_LOCAL_Z = 115;
+
+    /** 大厅站立面所在的结构局部 y（地板层 y61~63 的上表面）。 */
+    public static final int HALL_LOCAL_FLOOR_Y = 64;
 
     /** 一块结构在世界里的落点：相对城堡最小角的 dx/dz（y 一律 0）。 */
     private record Piece(String name, int dx, int dz) {
     }
 
     private static final Piece[] PIECES = {
-            new Piece("castle_tl", 0, 67),
-            new Piece("castle_tm", 0, 45),
-            new Piece("castle_tr", 0, 7),
-            new Piece("castle_ml", 21, 67),
-            new Piece("castle_mm", 46, 45),
-            new Piece("castle_mr", 22, 0),
-            new Piece("castle_bl", 64, 67),
-            new Piece("castle_bm", 85, 45),
-            new Piece("castle_br", 64, 7),
+            new Piece("p00", 0, 0),
+            new Piece("p01", 0, 69),
+            new Piece("p02", 0, 138),
+            new Piece("p10", 75, 0),
+            new Piece("p11", 75, 69),
+            new Piece("p12", 75, 138),
     };
 
     private CastleBuilder() {
     }
 
     private static ResourceLocation id(String name) {
-        return ResourceLocation.fromNamespaceAndPath("deathwhisper", "castle/" + name);
+        return ResourceLocation.fromNamespaceAndPath("deathwhisper", "castlex/" + name);
     }
 
     /**
@@ -89,7 +90,7 @@ public final class CastleBuilder {
                 LOGGER.warn("[Castle] 放置失败 {} @ {}", p.name(), at);
             }
         }
-        LOGGER.info("[Castle] 九块已铺 {}/{}，范围 {}×{}×{}", ok, PIECES.length, SIZE_X, SIZE_Y, SIZE_Z);
+        LOGGER.info("[Castle] 六块已铺 {}/{}，范围 {}×{}×{}", ok, PIECES.length, SIZE_X, SIZE_Y, SIZE_Z);
         return ok;
     }
 
@@ -117,21 +118,24 @@ public final class CastleBuilder {
      * @param seed 固定种子，保证同一个存档重建出来的废墟形状一致
      */
     public static void ruin(ServerLevel level, BlockPos origin, long seed) {
-        stripJigsaw(level, origin);
         RandomSource rnd = RandomSource.create(seed);
+        long t0 = System.currentTimeMillis();
 
+        // 只做露出地面那一段：地表以下的山基整片埋在悲怨沙里，风化它纯属浪费（也多花十几秒）。
+        // 大厅站立面在局部 y64，往下留 24 格给外墙和门厅。
+        final int minY = 40;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int weathered = 0;
         int vines = 0;
         int webs = 0;
         for (int x = 0; x < SIZE_X; x++) {
             for (int z = 0; z < SIZE_Z; z++) {
-                for (int y = 0; y < SIZE_Y; y++) {
+                for (int y = minY; y < SIZE_Y; y++) {
                     m.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
                     BlockState st = level.getBlockState(m);
                     if (st.isAir()) {
-                        // 墙角/梁下挂蛛网
-                        if (y <= 26 && rnd.nextFloat() < 0.02f && solidNeighbours(level, m) >= 2) {
+                        // 厅内侧壁与梁下挂蛛网（只在厅内高度带，屋顶外的空气不挂）
+                        if (y >= 44 && y <= 96 && rnd.nextFloat() < 0.01f && solidNeighbours(level, m) >= 2) {
                             level.setBlock(m, Blocks.COBWEB.defaultBlockState(), 2);
                             webs++;
                         }
@@ -145,8 +149,8 @@ public final class CastleBuilder {
                             continue;
                         }
                     }
-                    // 墙面挂藤：花/藤只长在朝外的实心面上
-                    if (y >= 2 && y <= 30 && rnd.nextFloat() < 0.08f) {
+                    // 墙面挂藤：藤/须只长在朝外的实心面上
+                    if (y >= 44 && y <= 110 && rnd.nextFloat() < 0.06f) {
                         if (hangVine(level, m, rnd)) {
                             vines++;
                         }
@@ -154,17 +158,8 @@ public final class CastleBuilder {
                 }
             }
         }
-        LOGGER.info("[Castle] 风化 {} 块，挂藤 {}，蛛网 {}", weathered, vines, webs);
-
-        // 结构级塌方：屋顶三处塌洞 + 两处墙体被打穿的豁口（北面那处就是玩家进出的破门）
-        roofCollapse(level, origin, 22, 40, 34, 4);
-        roofCollapse(level, origin, 92, 33, 88, 3);
-        roofCollapse(level, origin, 70, 42, 18, 3);
-        wallBreach(level, origin, 34, 38, 2, 8, 12);     // 北墙破门（5 宽 7 高）
-        wallBreach(level, origin, 88, 92, 2, 7, 8);      // 东侧侧豁口
-        floorDebris(level, origin, rnd);
-        stripFurnish(level, origin, rnd);
-        LOGGER.info("[Castle] 塌方与豁口完成");
+        LOGGER.info("[Castle] 风化 {} 块，挂藤 {}，蛛网 {}，耗时 {}ms",
+                weathered, vines, webs, System.currentTimeMillis() - t0);
     }
 
     private static int solidNeighbours(ServerLevel level, BlockPos p) {
@@ -256,7 +251,7 @@ public final class CastleBuilder {
         }
         if (b == Blocks.DARK_OAK_PLANKS || b == Blocks.SPRUCE_PLANKS
                 || b == Blocks.DARK_OAK_STAIRS || b == Blocks.SPRUCE_STAIRS) {
-            if (ly >= 30 && f < 0.06f) return Blocks.AIR.defaultBlockState();     // 高处的瓦/椽烂穿
+            if (ly >= 110 && f < 0.06f) return Blocks.AIR.defaultBlockState();     // 高处的瓦/椽烂穿
         }
         if (b == Blocks.LANTERN) {
             if (f < 0.40f) return Blocks.AIR.defaultBlockState();                  // 灯掉

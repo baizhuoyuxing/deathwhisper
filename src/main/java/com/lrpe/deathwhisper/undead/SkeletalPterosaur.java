@@ -156,6 +156,53 @@ public class SkeletalPterosaur extends Monster {
     /** 喙下叼着的生物（仅服务端有值，客户端靠乘客系统渲染）。 */
     private LivingEntity carried;
 
+    /**
+     * 「这个猎物已经被几只翼龙锁定」的全局计数。
+     *
+     * <p>原来 {@link #lockedByOther} 每判一个候选就扫一遍 88 格内所有翼龙，而目标的
+     * {@code NearestAttackableTargetGoal} 会对每个候选实体各调一次 —— 附近实体一多就是
+     * O(n²) 的大范围 AABB 查询，一秒钟上千次，这是群体战里掉帧的主要来源。
+     *
+     * <p>改成在 {@code setTarget} 里加一/减一，判定时 O(1) 查表。键是弱引用，实体被回收
+     * 后表项自动消失，不会随着战斗累积。
+     */
+    private static final java.util.Map<Entity, Integer> CLAIM_COUNT = new java.util.WeakHashMap<>();
+
+    private static void claim(Entity target) {
+        if (target != null) {
+            CLAIM_COUNT.merge(target, 1, Integer::sum);
+        }
+    }
+
+    private static void release(Entity target) {
+        if (target == null) {
+            return;
+        }
+        Integer n = CLAIM_COUNT.get(target);
+        if (n == null || n <= 1) {
+            CLAIM_COUNT.remove(target);
+        } else {
+            CLAIM_COUNT.put(target, n - 1);
+        }
+    }
+
+    /** 目标变更时同步占用计数；同一目标重复设置不重复计数。 */
+    @Override
+    public void setTarget(LivingEntity target) {
+        LivingEntity old = this.getTarget();
+        if (old == target) {
+            return;
+        }
+        super.setTarget(target);
+        release(old);
+        claim(target);
+    }
+
+    /** 实体被移除时归还占用，避免计数残留导致后来的翼龙永远索不到敌。 */
+    private void releaseClaimOnRemoval() {
+        release(this.getTarget());
+    }
+
     /** 本次搬运已持续的 tick，防止无限叼着不放。 */
     private int carryTicks;
 
@@ -303,22 +350,18 @@ public class SkeletalPterosaur extends Monster {
     }
 
     /**
-     * 目标独占：候选猎物若已是另一只翼龙的当前目标（或正在被它搬运），
-     * 本翼龙不再锁定，避免多只挤在同一个目标上转圈/抢叼。
-     * 扫描半径覆盖索敌范围即可；翼龙数量很少，逐候选扫描开销可忽略。
+     * 目标独占：候选猎物若已是另一只翼龙的目标，本翼龙不再锁定，避免多只挤在同一个
+     * 目标上转圈/抢叼。
+     *
+     * <p>查的是 {@link #CLAIM_COUNT} 这张全局计数表（O(1)），不再做 AABB 扫描；
+     * 「已被叼着」的情况由 {@link #isValidPrey} 里的 grabbed 标记单独处理。
      */
     private boolean lockedByOther(LivingEntity prey) {
-        double radius = PREY_RANGE + 24.0;
-        List<SkeletalPterosaur> others = prey.level().getEntitiesOfClass(
-                SkeletalPterosaur.class,
-                prey.getBoundingBox().inflate(radius),
-                p -> p != this && p.isAlive());
-        for (SkeletalPterosaur other : others) {
-            if (other.getTarget() == prey || other.carried == prey) {
-                return true;
-            }
+        if (prey == this.getTarget()) {
+            return false;
         }
-        return false;
+        Integer n = CLAIM_COUNT.get(prey);
+        return n != null && n > 0;
     }
 
     /** 创造模式与旁观玩家既不能被锁定，也不能被叼走、被打。 */
@@ -1135,6 +1178,7 @@ public class SkeletalPterosaur extends Monster {
     /** 死亡或消失时放下猎物、收起传送门。 */
     @Override
     public void remove(Entity.RemovalReason reason) {
+        this.releaseClaimOnRemoval();
         if (!this.level().isClientSide) {
             if (this.carried != null) {
                 LivingEntity prey = this.carried;
