@@ -47,11 +47,20 @@ public class BlackguardTitanRenderer extends MobRenderer<BlackguardTitan, Blackg
         this.model.deathProgress = entity.deathTime > 0
                 ? Mth.clamp((entity.deathTime + partialTick) / 20.0F, 0.0F, 1.0F)
                 : 0.0F;
-        // 架盾进度按 tick 同步，这里补上 partialTick，渲染帧间才不会一格一格跳
-        int counterTicks = entity.getCounterProgress();
-        this.model.counterSeconds = counterTicks > 0
-                ? (counterTicks + partialTick) / 20.0F
-                : 0.0F;
+        // 架盾进度按 tick 同步，这里补上 partialTick，渲染帧间才不会一格一格跳。
+        // 0~6 秒只播到 1.3 秒（压盾姿态）并停住，第 7 秒那 1.3 秒才是起跳反击段。
+        int counterProgress = entity.getCounterProgress();
+        float counterSeconds = 0.0F;
+        if (counterProgress > 0) {
+            if (counterProgress <= BlackguardTitan.COUNTER_GUARD_TICKS) {
+                counterSeconds = Math.min((counterProgress + partialTick) / 20.0F,
+                        BlackguardTitan.COUNTER_GUARD_HOLD);
+            } else {
+                counterSeconds = BlackguardTitan.COUNTER_GUARD_HOLD
+                        + (counterProgress - BlackguardTitan.COUNTER_GUARD_TICKS + partialTick) / 20.0F;
+            }
+        }
+        this.model.counterSeconds = counterSeconds;
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
