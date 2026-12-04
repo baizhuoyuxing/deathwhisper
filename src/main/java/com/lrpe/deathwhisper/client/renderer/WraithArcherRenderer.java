@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * 游魂射手渲染器：256x256 wraith 贴图，原始几何高 50px（3.125 格），
+ * 游魂射手渲染器（幽魂射手模型）：256x256 贴图，原始几何高 50px（3.1 格），
  * 按 1.9 格碰撞箱缩放到 {@value #MODEL_SCALE}。
  *
  * <p>射击剩余 tick 是 20Hz 同步整数，这里在 tick 间按 partialTick 插值，
@@ -22,10 +22,10 @@ import net.minecraft.util.Mth;
 public class WraithArcherRenderer extends MobRenderer<WraithArcher, WraithArcherModel> {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
-            Deathwhisper.MODID, "textures/entity/wraith_archer.png");
+            Deathwhisper.MODID, "textures/entity/spectral_archer.png");
 
-    /** 1.9 / 3.125 ≈ 0.608，取 0.6 让幽魂略低于碰撞箱上沿。 */
-    private static final float MODEL_SCALE = 0.6F;
+    /** 1.9 / 3.1 ≈ 0.61。 */
+    private static final float MODEL_SCALE = 0.61F;
 
     /** 客户端预测的射击动画状态：按真实帧间隔推进，避免 20Hz metadata 造成停顿/跳帧。 */
     private boolean castActive;

@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 骸骨翼龙渲染器：绑定 128x128 的 {@code skeletal_pterosaur.png} 与
- * {@link SkeletalPterosaurModel}。模型 1 单位 = 1/16 格，翼展约 5.5 格，不额外缩放。
+ * 骸骨翼龙渲染器（骨龙模型）：绑定 256x256 的 {@code wyvern.png} 与
+ * {@link SkeletalPterosaurModel}。模型 1 单位 = 1/16 格，翼展大，不额外缩放。
  *
  * <p>转弯与爬升不只是改朝向：这里把实体同步来的侧倾（压翼）与俯仰叠到模型上，
  * 让它像真的在空中拐弯、俯冲，而不是沿着一条直线平移。
@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 public class SkeletalPterosaurRenderer extends MobRenderer<SkeletalPterosaur, SkeletalPterosaurModel> {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
-            Deathwhisper.MODID, "textures/entity/skeletal_pterosaur.png");
+            Deathwhisper.MODID, "textures/entity/wyvern.png");
 
     public SkeletalPterosaurRenderer(EntityRendererProvider.Context context) {
         super(context, new SkeletalPterosaurModel(context.bakeLayer(ModModelLayers.SKELETAL_PTEROSAUR)), 0.7F);

@@ -3,6 +3,9 @@ package com.lrpe.deathwhisper.invasion;
 import com.lrpe.deathwhisper.Deathwhisper;
 import com.lrpe.deathwhisper.proto.ProtoEntities;
 import com.lrpe.deathwhisper.proto.ProtoSounds;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
@@ -58,6 +61,23 @@ public class UndeadPuppet extends Zombie {
     private static final ResourceLocation RALLY_FOLLOW_ID =
             ResourceLocation.fromNamespaceAndPath(Deathwhisper.MODID, "puppet_rally_follow");
 
+    /** 疾行加速所用的修饰符 id。 */
+    private static final ResourceLocation RALLY_SPEED_ID =
+            ResourceLocation.fromNamespaceAndPath(Deathwhisper.MODID, "puppet_rally_speed");
+
+    /** 被召集后的疾行持续时间（tick）：30 秒，追击途中一直被召集就会一直疾行。 */
+    private static final int RALLY_HASTE_TICKS = 600;
+
+    /** 疾行相对普通行走的加成：+20%。 */
+    private static final double RALLY_SPEED_BONUS = 0.2;
+
+    /** 客户端同步：是否处于被召集的疾行状态，模型据此改播 run 片段。 */
+    private static final EntityDataAccessor<Boolean> DATA_RALLYING =
+            SynchedEntityData.defineId(UndeadPuppet.class, EntityDataSerializers.BOOLEAN);
+
+    /** 疾行剩余 tick；<=0 表示正常走。 */
+    private int rallyHasteTicks;
+
     /** 引导剩余 tick：0 表示正常状态，>0 表示正在引导。 */
     private int channelTicks = 0;
 
@@ -72,6 +92,17 @@ public class UndeadPuppet extends Zombie {
 
     public UndeadPuppet(EntityType<? extends Zombie> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_RALLYING, false);
+    }
+
+    /** 客户端渲染用：当前是否在疾行。 */
+    public boolean isRallying() {
+        return this.entityData.get(DATA_RALLYING);
     }
 
     /** 亡灵傀儡属性：比普通僵尸厚血、明显更快、略高攻，并带少量击退抗性。 */
@@ -201,7 +232,45 @@ public class UndeadPuppet extends Zombie {
             }
             return;
         }
+        this.tickRallyHaste();
         this.tickRally();
+    }
+
+    /** 疾行计时：被召集后跑 30 秒，期间一直被召集就不断续期。 */
+    private void tickRallyHaste() {
+        if (this.rallyHasteTicks <= 0) {
+            return;
+        }
+        this.rallyHasteTicks--;
+        if (this.rallyHasteTicks <= 0) {
+            this.setRallyHaste(false);
+        }
+    }
+
+    /** 被同伴喊去围殴：切疾行、移速 +20%，并锁定目标。 */
+    private void markRallied(LivingEntity target) {
+        this.rallyHasteTicks = RALLY_HASTE_TICKS;
+        this.setRallyHaste(true);
+        if (this.getTarget() != target) {
+            this.setTarget(target);
+        }
+    }
+
+    /** 收放疾行的移速加成与客户端标记。 */
+    private void setRallyHaste(boolean enabled) {
+        AttributeInstance speed = this.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            if (enabled) {
+                if (!speed.hasModifier(RALLY_SPEED_ID)) {
+                    speed.addTransientModifier(new AttributeModifier(
+                            RALLY_SPEED_ID, RALLY_SPEED_BONUS,
+                            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                }
+            } else if (speed.hasModifier(RALLY_SPEED_ID)) {
+                speed.removeModifier(RALLY_SPEED_ID);
+            }
+        }
+        this.entityData.set(DATA_RALLYING, enabled);
     }
 
     /**
@@ -234,7 +303,7 @@ public class UndeadPuppet extends Zombie {
         for (UndeadPuppet ally : allies) {
             LivingEntity current = ally.getTarget();
             if (current == null || !current.isAlive() || current == target) {
-                ally.setTarget(target);
+                ally.markRallied(target);
             }
         }
     }

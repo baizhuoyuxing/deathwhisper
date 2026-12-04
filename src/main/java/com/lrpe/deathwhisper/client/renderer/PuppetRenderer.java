@@ -13,19 +13,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * 亡灵傀儡渲染器。
+ * 亡灵傀儡渲染器（白骷髅模型）。
  *
- * <p>新模型为 256×256 单张贴图，原始几何高 84px（5.25 格）。当前实体碰撞箱仍是
+ * <p>新模型为 256×256 单张贴图，原始几何高 48px（3 格）。当前实体碰撞箱仍是
  * {@code 0.6×1.95}，因此整体缩放 {@value #MODEL_SCALE}，让视觉高度约为 1.95 格，
  * 脚底仍对齐实体原点。攻击进度每帧写入模型，避免 attackAnim 只有 20Hz 的卡顿。
  */
 public class PuppetRenderer extends MobRenderer<UndeadPuppet, PuppetModel> {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
-            Deathwhisper.MODID, "textures/entity/undead_puppet.png");
+            Deathwhisper.MODID, "textures/entity/skeleton_white.png");
 
-    /** 1.95 / 5.25：把 84px 高的源模型缩到现有碰撞箱高度。 */
-    private static final float MODEL_SCALE = 0.3714F;
+    /** 1.95 / 3：把 48px 高的源模型缩到现有碰撞箱高度。 */
+    private static final float MODEL_SCALE = 0.65F;
 
     public PuppetRenderer(EntityRendererProvider.Context context) {
         super(context, new PuppetModel(context.bakeLayer(ModModelLayers.UNDEAD_PUPPET)), 0.45F);

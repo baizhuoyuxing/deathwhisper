@@ -4,12 +4,18 @@ import com.lrpe.deathwhisper.invasion.LegionAlliance;
 import com.lrpe.deathwhisper.invasion.LegionGoals;
 import com.lrpe.deathwhisper.proto.ProtoItems;
 import com.lrpe.deathwhisper.proto.ProtoSounds;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -35,8 +41,67 @@ import net.minecraft.world.level.Level;
  */
 public class BlackguardTitan extends Monster {
 
+    /** 客户端同步：架盾已经播了多少 tick，0 表示不在架盾。模型据此推进 counter 片段。 */
+    private static final EntityDataAccessor<Integer> DATA_COUNTER_PROGRESS =
+            SynchedEntityData.defineId(BlackguardTitan.class, EntityDataSerializers.INT);
+
+    /** 架盾窗口：2 秒。这段时间内挨打才会触发后续反击。 */
+    private static final int COUNTER_WINDOW = 40;
+
+    /** counter 动画总长：2.6 秒 = 52 tick。触发反击后架盾延长到动画播完。 */
+    private static final int COUNTER_ANIM = 52;
+
+    /** 架盾结束后的冷却：5 秒。 */
+    private static final int COUNTER_COOLDOWN = 100;
+
+    /** 挡下攻击后到反击落手之间的延迟（tick），对齐动画后半段。 */
+    private static final int STRIKE_DELAY = 14;
+
+    /** 反击判定距离（格），超出就往前补位再打。 */
+    private static final double STRIKE_RANGE = 3.5;
+
+    /** 补位追踪的最大距离（格）：目标跑出这个范围就放弃这一击。 */
+    private static final double STRIKE_CHASE = 8.0;
+
+    /** 凋零 I 持续 5 秒。 */
+    private static final int WITHER_TICKS = 100;
+
+    /** 架盾剩余 tick（服务端权威）。 */
+    private int counterTicks;
+
+    /** 架盾已经过去的 tick，同步给客户端当动画时间轴。 */
+    private int counterElapsed;
+
+    /** 距离下次可架盾还有多少 tick。 */
+    private int counterCooldown;
+
+    /** 本次架盾是否已经挡下过攻击；一次架盾只触发一次反击。 */
+    private boolean counterStruck;
+
+    /** 反击落手倒计时；-1 表示没有待结算的反击。 */
+    private int strikeCountdown = -1;
+
+    /** 待反击的目标。 */
+    private LivingEntity strikeTarget;
+
     public BlackguardTitan(EntityType<? extends BlackguardTitan> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_COUNTER_PROGRESS, 0);
+    }
+
+    /** 客户端渲染用：架盾已过 tick，>0 表示正在架盾。 */
+    public int getCounterProgress() {
+        return this.entityData.get(DATA_COUNTER_PROGRESS);
+    }
+
+    /** 架盾中：站在原地铁桩，不挥锤。 */
+    public boolean isCountering() {
+        return this.getCounterProgress() > 0;
     }
 
     /** 黑铠殓骸属性：厚血、重甲与韧性、高击退抗性、慢移速、重击。 */
@@ -101,6 +166,151 @@ public class BlackguardTitan extends Monster {
     @Override
     public int getCurrentSwingDuration() {
         return 26;
+    }
+
+    /**
+     * 格挡反击的状态推进。
+     *
+     * <p>节奏：冷却 5 秒 → 有目标就原地架盾 2 秒 → 这 2 秒内挨打则挡下（伤害降到 20%）
+     * 并在 0.6 秒后落一记带凋零的重击 → 没挨打就白架，架盾结束重新进冷却。
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide()) {
+            return;
+        }
+
+        if (this.counterCooldown > 0) {
+            this.counterCooldown--;
+        }
+
+        if (this.counterTicks > 0) {
+            this.tickCounter();
+            return;
+        }
+
+        this.tryStartCounter();
+    }
+
+    private void tickCounter() {
+        this.counterTicks--;
+        this.counterElapsed++;
+        // 架盾就是不动，免得一边挡一边追人
+        this.getNavigation().stop();
+
+        if (this.strikeCountdown > 0) {
+            this.strikeCountdown--;
+            if (this.strikeCountdown == 0) {
+                this.resolveCounterStrike();
+            }
+        }
+
+        if (this.counterTicks <= 0) {
+            this.endCounter();
+            return;
+        }
+        this.entityData.set(DATA_COUNTER_PROGRESS, this.counterElapsed);
+    }
+
+    private void tryStartCounter() {
+        if (this.counterCooldown > 0 || this.isDeadOrDying()) {
+            return;
+        }
+        LivingEntity target = this.getTarget();
+        if (target == null || !target.isAlive() || LegionAlliance.isLegionAlly(this, target)) {
+            return;
+        }
+        this.counterTicks = COUNTER_WINDOW;
+        this.counterElapsed = 1;
+        this.counterStruck = false;
+        this.strikeCountdown = -1;
+        this.strikeTarget = null;
+        this.getNavigation().stop();
+        this.entityData.set(DATA_COUNTER_PROGRESS, this.counterElapsed);
+        this.playSound(SoundEvents.SHIELD_BLOCK, 0.7F, 0.7F);
+    }
+
+    /**
+     * 架盾期间挨打：挡下大部分伤害，并挂上反击。
+     *
+     * <p>只认实体来源，摔落/火焰/魔法无实体攻击者一律照常受伤，避免站桩无敌。
+     */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!this.level().isClientSide() && this.counterTicks > 0 && !this.counterStruck) {
+            Entity attacker = source.getEntity();
+            if (attacker instanceof LivingEntity living && !LegionAlliance.isLegionAlly(this, living)) {
+                this.counterStruck = true;
+                this.strikeTarget = living;
+                this.strikeCountdown = STRIKE_DELAY;
+                // 架盾延长到动画播完，让后半段的反击挥得出去
+                this.counterTicks = Math.max(this.counterTicks, COUNTER_ANIM - this.counterElapsed);
+                this.entityData.set(DATA_COUNTER_PROGRESS, this.counterElapsed);
+                this.playSound(SoundEvents.SHIELD_BLOCK, 0.9F, 0.85F);
+                amount *= 0.2F;
+
+                // 反击要追着打：立刻转向攻击者，并朝它起跳前扑，别只在原地挥空
+                this.lungeAt(living);
+            }
+        }
+        return super.hurt(source, amount);
+    }
+
+    /** 朝目标方向给一记跳扑：转向 + 水平冲量 + 起跳速度。 */
+    private void lungeAt(LivingEntity target) {
+        this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+        this.getNavigation().stop();
+        double dx = target.getX() - this.getX();
+        double dz = target.getZ() - this.getZ();
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        if (distance < 0.01) {
+            return;
+        }
+        double speed = Math.min(1.0, Math.max(0.3, distance * 0.32));
+        this.setDeltaMovement(dx / distance * speed, 0.45, dz / distance * speed);
+        this.hasImpulse = true;
+    }
+
+    /** 反击落手：追踪到位后造成一次重击并挂凋零 I 5 秒。 */
+    private void resolveCounterStrike() {
+        LivingEntity target = this.strikeTarget;
+        this.strikeTarget = null;
+        this.strikeCountdown = -1;
+        if (target == null || !target.isAlive()) {
+            return;
+        }
+
+        double distanceSqr = this.distanceToSqr(target);
+        if (distanceSqr > STRIKE_RANGE * STRIKE_RANGE) {
+            if (distanceSqr > STRIKE_CHASE * STRIKE_CHASE) {
+                return;
+            }
+            // 目标躲开了：跳扑没跟到位，最后一步补到它身前再落手
+            this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            double dx = target.getX() - this.getX();
+            double dz = target.getZ() - this.getZ();
+            double distance = Math.sqrt(dx * dx + dz * dz);
+            double advance = Math.max(0.0, distance - 1.6);
+            this.setPos(this.getX() + dx / distance * advance, this.getY(),
+                    this.getZ() + dz / distance * advance);
+            this.getNavigation().stop();
+        }
+
+        this.playSound(SoundEvents.ANVIL_LAND, 0.6F, 0.7F);
+        this.swing(InteractionHand.MAIN_HAND);
+        this.doHurtTarget(target);
+        target.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, 0), this);
+    }
+
+    private void endCounter() {
+        this.counterTicks = 0;
+        this.counterElapsed = 0;
+        this.strikeCountdown = -1;
+        this.strikeTarget = null;
+        this.counterStruck = false;
+        this.counterCooldown = COUNTER_COOLDOWN;
+        this.entityData.set(DATA_COUNTER_PROGRESS, 0);
     }
 
     @Override
@@ -197,10 +407,14 @@ public class BlackguardTitan extends Monster {
             this.pendingHit = HIT_DELAY;
         }
 
-        /** 额外间歇内、或上一锤尚未落地时不接受新的攻击指令。 */
+        /** 额外间歇内、上一锤尚未落地、或正在架盾时不接受新的攻击指令。 */
         @Override
         protected boolean isTimeToAttack() {
+            if (this.mob instanceof BlackguardTitan titan && titan.isCountering()) {
+                return false;
+            }
             return super.isTimeToAttack() && this.extraCooldown <= 0 && this.pendingHit < 0;
         }
     }
 }
+
