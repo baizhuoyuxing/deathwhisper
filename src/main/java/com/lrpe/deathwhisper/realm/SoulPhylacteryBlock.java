@@ -194,7 +194,10 @@ public class SoulPhylacteryBlock extends BaseEntityBlock {
         if (!desc.getString().isBlank()) {
             tooltip.add(desc);
         }
-        tooltip.add(Component.translatable("block.deathwhisper.soul_phylactery.hint")
-                .withStyle(ChatFormatting.GRAY));
+        Component hint = Component.translatable("block.deathwhisper.soul_phylactery.hint")
+                .withStyle(ChatFormatting.GRAY);
+        if (!hint.getString().isBlank()) {
+            tooltip.add(hint);
+        }
     }
 }
